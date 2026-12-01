@@ -8,7 +8,7 @@ from scripts.profile_image import save_profile_image, delete_profile_image
 
 @st.dialog("Delete profile")
 def confirm_delete(user_id, username):
-    st.warning(f"You are about to permanently delete **{username}**: wallet, aircrafts and contract history will be lost.", icon="⚠️")
+    st.warning(f"You are about to permanently delete **{username}**: wallet, aircraft and contract history will be lost.", icon="⚠️")
 
     col_1, col_2 = st.columns(2)
     with col_1:
@@ -45,8 +45,8 @@ def render():
 
 
 
-        # st.button n'est True que sur le rerun qui suit le clic : on mémorise l'ouverture
-        # du formulaire, sinon il disparaît dès que l'on clique sur "Create profile".
+        # st.button is only True on the rerun following the click: remember that the form
+        # is open, otherwise it disappears as soon as "Create profile" is clicked.
         if st.button("Create new profile", width="stretch"):
             st.session_state.show_create_profile = True
 

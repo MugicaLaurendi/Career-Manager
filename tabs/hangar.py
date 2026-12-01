@@ -33,7 +33,7 @@ def render_refuel(user_id, aircraft, fuel_capacity, fuel_remaining):
         st.write("ⓘ  The tank is full.")
         return
 
-    # Les clés changent avec le niveau : après un ajout, la quantité proposée redevient le plein
+    # Keys change with the level: after refueling, the suggested amount goes back to a full tank
     key = f"{aircraft['id']}_{missing}"
     col_1, col_2 = st.columns([1, 2], vertical_alignment="bottom")
 
@@ -67,7 +67,7 @@ def render_maintenance(user_id, aircraft):
         st.write("ⓘ  The aircraft is fully maintained.")
         return
 
-    # Même principe que pour le carburant : les clés changent avec le niveau
+    # Same principle as for fuel: keys change with the level
     key = f"{aircraft['id']}_{missing}"
     price = f"{get_maintenance_price(aircraft):,.0f}".replace(',', ' ')
     col_1, col_2 = st.columns([1, 2], vertical_alignment="bottom")
@@ -114,26 +114,26 @@ def render(user_id):
                 col_11, col_12, col_13 = st.columns(3)
 
                 with col_11:
-                    st.markdown(f"**Model :** {current_aircraft_details['aircraft_model'].iloc[0]}")
-                    st.markdown(f"**Fuel level :** {fuel_text}")
-                    st.markdown(f"**Maintenance level :** {get_maintenance_level(aircraft):.1f} %")
-                    st.markdown(f"**Range :** {current_aircraft_details['range_nm'].iloc[0]} nm")
-                    st.markdown(f"**Cruise speed :** {current_aircraft_details['cruise_speed_kts'].iloc[0]} kts")
+                    st.markdown(f"**Model:** {current_aircraft_details['aircraft_model'].iloc[0]}")
+                    st.markdown(f"**Fuel level:** {fuel_text}")
+                    st.markdown(f"**Maintenance level:** {get_maintenance_level(aircraft):.1f} %")
+                    st.markdown(f"**Range:** {current_aircraft_details['range_nm'].iloc[0]} nm")
+                    st.markdown(f"**Cruise speed:** {current_aircraft_details['cruise_speed_kts'].iloc[0]} kts")
 
                 with col_12:
 
-                    st.markdown(f"**Manufacturer :** {current_aircraft_details['manufacturer'].iloc[0]}")
-                    st.markdown(f"**Category :** {current_aircraft_details['category'].iloc[0]}")
-                    st.markdown(f"**Max payload :** {current_aircraft_details['max_payload_kg'].iloc[0]} kg")
-                    st.markdown(f"**Max passengers :** {current_aircraft_details['max_passengers'].iloc[0]}")
-                    st.markdown(f"**Avg fuel consumption :** {current_aircraft_details['avg_fuel_consumption_gal_h'].iloc[0]} gal/h")
+                    st.markdown(f"**Manufacturer:** {current_aircraft_details['manufacturer'].iloc[0]}")
+                    st.markdown(f"**Category:** {current_aircraft_details['category'].iloc[0]}")
+                    st.markdown(f"**Max payload:** {current_aircraft_details['max_payload_kg'].iloc[0]} kg")
+                    st.markdown(f"**Max passengers:** {current_aircraft_details['max_passengers'].iloc[0]}")
+                    st.markdown(f"**Avg fuel consumption:** {current_aircraft_details['avg_fuel_consumption_gal_h'].iloc[0]} gal/h")
 
                 with col_13:
-                    st.markdown(f"**Engine type :** {current_aircraft_details['engine_type'].iloc[0]}")
-                    st.markdown(f"**Max speed :** {current_aircraft_details['max_speed_kts'].iloc[0]} kts")
-                    st.markdown(f"**Service ceiling :** {current_aircraft_details['service_ceiling_ft'].iloc[0]} ft")
-                    st.markdown(f"**Purchase date :** {current_aircraft_details['purchase_date'].iloc[0]}")
-                    st.markdown(f"**Purchase price :** $ {current_aircraft_details['purchase_price'].iloc[0]:,}".replace(',', ' '))
+                    st.markdown(f"**Engine type:** {current_aircraft_details['engine_type'].iloc[0]}")
+                    st.markdown(f"**Max speed:** {current_aircraft_details['max_speed_kts'].iloc[0]} kts")
+                    st.markdown(f"**Service ceiling:** {current_aircraft_details['service_ceiling_ft'].iloc[0]} ft")
+                    st.markdown(f"**Purchase date:** {current_aircraft_details['purchase_date'].iloc[0]}")
+                    st.markdown(f"**Purchase price:** $ {current_aircraft_details['purchase_price'].iloc[0]:,}".replace(',', ' '))
 
             with col_2:
 
@@ -154,7 +154,7 @@ def render(user_id):
 
         st.subheader("Hangar")
 
-        st.write("List of your aircrafts in your hangar. Select one to see more details about it.")
+        st.write("List of the aircraft in your hangar. Select one to make it your current aircraft.")
 
         df_user_aircrafts = pd.DataFrame(get_users_aircrafts(user_id), columns=["id", "aircraft_model", "hangar_location", "fuel_level", "maintenance_level", "purchase_price", "purchase_date"])
         user_aircraft_selection = st.dataframe(df_user_aircrafts[["aircraft_model", "hangar_location", "fuel_level", "maintenance_level", "purchase_price", "purchase_date", "id"]],

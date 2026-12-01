@@ -18,7 +18,7 @@ def save_profile_image(user_id, uploaded_file):
     return image_path
 
 @st.dialog("Change profile picture")
-def change_profil_picture(user_id):
+def change_profile_picture(user_id):
 
     new_picture = st.file_uploader(
         "Drag and drop your new profile picture",

@@ -103,7 +103,7 @@ SCHEMA = """
 
 
 def init_database():
-    """Prépare le dossier de sauvegarde et crée les tables manquantes (sans toucher aux existantes)."""
+    """Prepare the save folder and create missing tables (existing ones are left untouched)."""
 
     prepare_user_dir()
     with duckdb.connect(str(DATABASE_PATH)) as con:

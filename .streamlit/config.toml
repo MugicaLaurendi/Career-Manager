@@ -3,7 +3,7 @@ base="light"
 primaryColor="dodgerblue"
 
 [server]
-# Accessible uniquement depuis ce PC, sans demande d'email au premier lancement
+# Only reachable from this PC, with no email prompt on first launch
 address="localhost"
 showEmailPrompt=false
 

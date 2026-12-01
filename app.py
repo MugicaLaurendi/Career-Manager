@@ -8,7 +8,7 @@ from scripts.database_requests import get_user_location
 
 from tabs import sidebar, contracts, flight, hangar, shop, bank, login
 
-# Configuration de la page pour qu'elle prenne toute la largeur
+# Page configuration: use the full width
 st.set_page_config(layout="wide", page_title="Career Manager", page_icon="✈️", initial_sidebar_state="expanded")
 
 # CSS
@@ -20,14 +20,14 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-# Sauvegardes : créées au premier lancement, et à chaque changement du schéma
+# Saves: created on first launch, and whenever the schema changes
 @st.cache_resource(show_spinner=False)
 def prepare_database(schema):
     init_database()
 
 prepare_database(SCHEMA)
 
-# Authentification (sélection de profil, sans mot de passe)
+# Authentication (profile selection, no password)
 
 if "user_id" not in st.session_state:
 
@@ -40,7 +40,7 @@ if "user_id" not in st.session_state:
 
 user_id = st.session_state.user_id
 
-# Initialiser les variables
+# Initialize variables
 
 if "airport_origin_info" not in st.session_state:
     st.session_state.airport_origin_info = search_airport(get_user_location(user_id).loc[0, 'current_location'])
@@ -65,7 +65,7 @@ if "dest_ff_lat" not in st.session_state:
 if "dest_ff_lon" not in st.session_state:
     st.session_state.dest_ff_lon = 0
 
-# Titre de la page
+# Page title
 st.header("✈️  Career Manager ")
 
 with st.sidebar:

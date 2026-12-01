@@ -19,7 +19,7 @@ def get_aircraft_image_path(aircraft_model):
     if match.empty:
         return None
 
-    # Les images ont des extensions variables (jpg, webp, avif...)
+    # Images have various extensions (jpg, webp, avif...)
     for image_path in AIRCRAFT_IMAGES_DIR.glob(f"{int(match.iloc[0])}.*"):
         return str(image_path)
     return None
@@ -27,7 +27,7 @@ def get_aircraft_image_path(aircraft_model):
 
 @st.cache_data(show_spinner=False)
 def get_aircraft_thumbnail(aircraft_id, size=(160, 100)):
-    """Miniature de l'avion en data URI (st.dataframe n'accepte pas les chemins locaux)."""
+    """Aircraft thumbnail as a data URI (st.dataframe does not accept local paths)."""
 
     for image_path in AIRCRAFT_IMAGES_DIR.glob(f"{int(aircraft_id)}.*"):
         with Image.open(image_path) as image:

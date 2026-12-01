@@ -17,7 +17,7 @@ DATABASE_PATH = str(DATABASE_FILE)
 
 def add_contract_accepted(contract_data, user_id):
     
-    # Connexion en mémoire
+    # Database connection
     con = duckdb.connect(DATABASE_PATH)
 
     query = """
@@ -64,7 +64,7 @@ def add_contract_accepted(contract_data, user_id):
 
 def get_contract_accepted(user_id):
     
-    # Connexion en mémoire
+    # Database connection
     con = duckdb.connect(DATABASE_PATH)
 
     query = "SELECT * FROM contracts_accepted WHERE user_id = ?;"
@@ -73,7 +73,7 @@ def get_contract_accepted(user_id):
 
 def drop_contract_accepted(user_id):
 
-    # Connexion en mémoire
+    # Database connection
     con = duckdb.connect(DATABASE_PATH)
 
     query = "DELETE FROM contracts_accepted WHERE user_id = ?;"
@@ -82,7 +82,7 @@ def drop_contract_accepted(user_id):
 
 def add_contract_historical(contract_data, user_id, status):
     
-    # Connexion en mémoire
+    # Database connection
     con = duckdb.connect(DATABASE_PATH)
 
     # Extract the first row if contract_data is a DataFrame
@@ -138,7 +138,7 @@ def add_contract_historical(contract_data, user_id, status):
 
 def get_contract_historical(user_id):
     
-    # Connexion en mémoire
+    # Database connection
     con = duckdb.connect(DATABASE_PATH)
 
     query = "SELECT * FROM contracts_historical WHERE user_id = ?;"
@@ -147,7 +147,7 @@ def get_contract_historical(user_id):
 
 def get_all_users():
 
-    # Connexion en mémoire
+    # Database connection
     con = duckdb.connect(DATABASE_PATH)
 
     query = "SELECT id, username FROM users ORDER BY username;"
@@ -162,13 +162,13 @@ def create_user(username):
     if not existing_users.empty and username.lower() in existing_users['username'].str.lower().values:
         return None
 
-    # Connexion en mémoire
+    # Database connection
     con = duckdb.connect(DATABASE_PATH)
 
     default_location = "LFCH"
 
-    # La séquence user_id_seq n'est pas synchronisée avec les id insérés manuellement
-    # dans les anciennes bases, on calcule donc l'id explicitement.
+    # The user_id_seq sequence is not synchronized with the ids inserted manually
+    # in old databases, so the id is computed explicitly.
     next_id = con.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM users;").fetchone()[0]
     con.execute(
         "INSERT INTO users (id, username, wallet, current_location) VALUES (?, ?, ?, ?);",
@@ -201,7 +201,7 @@ def create_user(username):
 
 def delete_user(user_id):
 
-    # Connexion en mémoire
+    # Database connection
     con = duckdb.connect(DATABASE_PATH)
 
     for table, column in [
@@ -218,7 +218,7 @@ def delete_user(user_id):
 
 def get_user_intels(user_id):
 
-    # Connexion en mémoire
+    # Database connection
     con = duckdb.connect(DATABASE_PATH)
 
     query = "SELECT username, wallet, current_aircraft, current_location FROM users WHERE id = ?;"
@@ -227,7 +227,7 @@ def get_user_intels(user_id):
 
 def get_user_location(user_id):
 
-    # Connexion en mémoire
+    # Database connection
     con = duckdb.connect(DATABASE_PATH)
 
     query = "SELECT current_location FROM users WHERE id = ?;"
@@ -236,7 +236,7 @@ def get_user_location(user_id):
 
 @contextmanager
 def _transaction():
-    """Connexion dont toutes les écritures sont validées ensemble, ou annulées en cas d'erreur."""
+    """Connection whose writes are all committed together, or rolled back on error."""
 
     with duckdb.connect(DATABASE_PATH) as con:
         con.begin()
@@ -248,9 +248,9 @@ def _transaction():
             raise
 
 def _move_money(con, user_id, amount, category, description, allow_overdraft=False):
-    """Modifie le portefeuille et enregistre le mouvement (amount négatif pour une dépense).
+    """Update the wallet and record the transaction (negative amount for an expense).
 
-    Tout mouvement d'argent doit passer par ici. Renvoie False, sans rien écrire, si le portefeuille est insuffisant.
+    Every money movement must go through here. Returns False, without writing anything, if funds are insufficient.
     """
 
     # DuckDB cannot bind numpy scalars -> convert to native Python types
@@ -287,7 +287,7 @@ def get_bank_transactions(user_id):
         ).df()
 
 def get_loans(user_id):
-    """Prêts en cours (non remboursés)."""
+    """Current loans (not fully repaid)."""
 
     with duckdb.connect(DATABASE_PATH) as con:
         return con.execute(
@@ -296,9 +296,9 @@ def get_loans(user_id):
         ).df()
 
 def take_loan(user_id, amount):
-    """Souscrit une offre de prêt : l'apport est débité du portefeuille et déduit du capital à rembourser.
+    """Take out a loan offer: the down payment is debited from the wallet and deducted from the principal to repay.
 
-    Renvoie None si le prêt est accordé, sinon la raison du refus ("rate" ou "down_payment").
+    Returns None if the loan is granted, otherwise the refusal reason ("rate" or "down_payment").
     """
 
     rate = LOAN_OFFERS[amount]
@@ -316,16 +316,16 @@ def take_loan(user_id, amount):
             "INSERT INTO loans (user_id, start_date, amount, remaining, rate_percent, interest_paid) VALUES (?, ?, ?, ?, ?, 0) RETURNING id;",
             (user_id, datetime.now().date(), amount, amount - down_payment, rate),
         ).fetchone()[0]
-        # L'apport est versé avant le prêt : il ne peut pas être payé avec l'argent emprunté
+        # The down payment is made before the loan is credited: it cannot be paid with the borrowed money
         if down_payment > 0:
             _move_money(con, user_id, -down_payment, "Loan down payment", f"Loan #{loan_id}")
         _move_money(con, user_id, amount, "Loan", f"Loan #{loan_id} ({rate} % per contract)")
     return None
 
 def repay_loan(user_id, loan_id, amount):
-    """Rembourse tout ou partie du capital d'un prêt.
+    """Repay all or part of the principal of a loan.
 
-    Renvoie le montant remboursé, ou None si le portefeuille est insuffisant.
+    Returns the amount repaid, or None if funds are insufficient.
     """
 
     with _transaction() as con:
@@ -341,7 +341,7 @@ def repay_loan(user_id, loan_id, amount):
     return amount
 
 def pay_contract_reward(user_id, reward, description):
-    """Crédite la récompense d'un contrat puis prélève les intérêts des prêts. Renvoie (récompense, intérêts)."""
+    """Credit a contract reward, then take the loan interest. Returns (reward, interest)."""
 
     reward = int(reward)
     total_interest = 0
@@ -361,7 +361,7 @@ def pay_contract_reward(user_id, reward, description):
 
 def update_user_location(user_id, new_location):
 
-    # Connexion en mémoire
+    # Database connection
     con = duckdb.connect(DATABASE_PATH)
 
     query = "UPDATE users SET current_location = ? WHERE id = ?;"
@@ -371,7 +371,7 @@ def update_user_location(user_id, new_location):
 
 def update_user_current_aircraft(user_id, new_aircraft):
 
-    # Connexion en mémoire
+    # Database connection
     con = duckdb.connect(DATABASE_PATH)
 
     query = "UPDATE users SET current_aircraft = ? WHERE id = ?;"
@@ -381,7 +381,7 @@ def update_user_current_aircraft(user_id, new_aircraft):
 
 def get_users_aircrafts_name(user_id,aircraft_id):
 
-    # Connexion en mémoire
+    # Database connection
     con = duckdb.connect(DATABASE_PATH)
 
     query = "SELECT aircraft_model FROM users_aircrafts WHERE user_id = ? AND id = ?;"
@@ -390,7 +390,7 @@ def get_users_aircrafts_name(user_id,aircraft_id):
 
 def get_user_current_aircraft(user_id):
     
-    # Connexion en mémoire
+    # Database connection
     con = duckdb.connect(DATABASE_PATH)
 
     query = ("""
@@ -420,7 +420,7 @@ def get_user_current_aircraft(user_id):
     return result
 
 def consume_fuel(user_id, distance_nm):
-    """Retire de l'avion actif le carburant du trajet (réservoir vide au minimum) et renvoie les gallons consommés."""
+    """Remove the trip fuel from the current aircraft (down to an empty tank at most) and return the gallons consumed."""
 
     aircraft = get_user_current_aircraft(user_id).iloc[0]
     capacity = get_fuel_capacity(aircraft["id_aircraft"])
@@ -440,7 +440,7 @@ def consume_fuel(user_id, distance_nm):
     return consumed
 
 def apply_flight_wear(user_id, distance_nm):
-    """Use l'avion actif selon la durée du trajet (0 % au minimum)."""
+    """Wear the current aircraft according to the trip duration (0 % at minimum)."""
 
     aircraft = get_user_current_aircraft(user_id).iloc[0]
     new_level = max(get_maintenance_level(aircraft) - get_flight_wear(distance_nm, aircraft), 0)
@@ -453,12 +453,12 @@ def apply_flight_wear(user_id, distance_nm):
     print(f"{datetime.now()} - Maintenance level for user {user_id}: {new_level:.1f} %")
 
 def _pay_aircraft_service(user_id, aircraft, cost, column, new_level):
-    """Débite le portefeuille et met à jour un niveau de l'avion. Renvoie False si le portefeuille est insuffisant.
+    """Debit the wallet and update one of the aircraft levels. Returns False if funds are insufficient.
 
-    column est un nom de colonne interne (non fourni par l'utilisateur).
+    column is an internal column name (not user-supplied).
     """
 
-    # Paiement et service dans la même transaction : jamais l'un sans l'autre
+    # Payment and service in the same transaction: never one without the other
     category = "Fuel" if column == "fuel_level" else "Maintenance"
     with _transaction() as con:
         if not _move_money(con, user_id, -cost, category, aircraft["aircraft_model"]):
@@ -470,9 +470,9 @@ def _pay_aircraft_service(user_id, aircraft, cost, column, new_level):
     return True
 
 def maintain_aircraft(user_id, points):
-    """Remonte le niveau de maintenance de l'avion actif et débite le portefeuille.
+    """Raise the maintenance level of the current aircraft and debit the wallet.
 
-    Renvoie (points ajoutés, coût), ou None si le portefeuille est insuffisant.
+    Returns (points added, cost), or None if funds are insufficient.
     """
 
     aircraft = get_user_current_aircraft(user_id).iloc[0]
@@ -488,9 +488,9 @@ def maintain_aircraft(user_id, points):
     return added, cost
 
 def refuel_aircraft(user_id, gallons):
-    """Ajoute du carburant à l'avion actif et débite le portefeuille.
+    """Add fuel to the current aircraft and debit the wallet.
 
-    Renvoie (gallons ajoutés, coût), ou None si le portefeuille est insuffisant.
+    Returns (gallons added, cost), or None if funds are insufficient.
     """
 
     aircraft = get_user_current_aircraft(user_id).iloc[0]
@@ -510,7 +510,7 @@ def refuel_aircraft(user_id, gallons):
 
 def get_users_aircrafts(user_id):
 
-    # Connexion en mémoire
+    # Database connection
     con = duckdb.connect(DATABASE_PATH)
 
     query = "SELECT id, aircraft_model, hangar_location, fuel_level, maintenance_level, purchase_price, purchase_date FROM users_aircrafts WHERE user_id = ?;"
@@ -519,7 +519,7 @@ def get_users_aircrafts(user_id):
 
 def add_user_aircraft(user_id: int, aircraft_location: str, aircraft_data: pd.Series):
     
-    # Connexion en mémoire
+    # Database connection
     con = duckdb.connect(DATABASE_PATH)
 
     query = """
@@ -570,54 +570,54 @@ def add_user_aircraft(user_id: int, aircraft_location: str, aircraft_data: pd.Se
     print(f"{datetime.now()} - Aircraft '{aircraft_data['name']}' added to user {user_id}'s collection at location {aircraft_location}")
     return aircraft_id
 
-def check_airport_location(airport_oaci):
-    # Chemin du fichier CSV depuis le dossier racine du projet
+def check_airport_location(airport_icao):
+    # CSV file path from the project root folder
     project_root = Path(__file__).resolve().parent.parent
     csv_path_airports = project_root / "data" / "airports.csv"
     if not csv_path_airports.exists():
-        raise FileNotFoundError(f"Fichier introuvable : {csv_path_airports}")
+        raise FileNotFoundError(f"File not found: {csv_path_airports}")
 
-    # Connexion en mémoire
+    # In-memory connection
     con = duckdb.connect()
 
-    # Requête pour vérifier l'existence de l'aéroport
-    # Le chemin du CSV est un chemin interne (non fourni par l'utilisateur) ;
-    # seul l'OACI saisi par l'utilisateur est paramétré.
+    # Query to check that the airport exists
+    # The CSV path is internal (not user-supplied);
+    # only the ICAO code entered by the user is parameterized.
     query = f"""
         SELECT COUNT(*)
         FROM read_csv_auto('{csv_path_airports.as_posix()}')
         WHERE ident = ?;
     """
-    result = con.execute(query, (airport_oaci,)).df()
+    result = con.execute(query, (airport_icao,)).df()
 
     if result.iloc[0, 0] > 0:
-        print(f"{datetime.now()} - Airport '{airport_oaci}' found in database.")
-        return True # Retourne True si l'aéroport existe, sinon False
+        print(f"{datetime.now()} - Airport '{airport_icao}' found in database.")
+        return True # Returns True if the airport exists, otherwise False
     else:
-        print(f"{datetime.now()} - Airport '{airport_oaci}' NOT found in database.")
+        print(f"{datetime.now()} - Airport '{airport_icao}' NOT found in database.")
         return False
     
-def get_airport_location(airport_oaci):
-    # Chemin du fichier CSV depuis le dossier racine du projet
+def get_airport_location(airport_icao):
+    # CSV file path from the project root folder
     project_root = Path(__file__).resolve().parent.parent
     csv_path_airports = project_root / "data" / "airports.csv"
     if not csv_path_airports.exists():
-        raise FileNotFoundError(f"Fichier introuvable : {csv_path_airports}")
+        raise FileNotFoundError(f"File not found: {csv_path_airports}")
 
-    # Connexion en mémoire
+    # In-memory connection
     con = duckdb.connect()
 
-    # Requête pour vérifier l'existence de l'aéroport
+    # Query to get the airport coordinates
     query = f"""
         SELECT "latitude_deg","longitude_deg"
         FROM read_csv_auto('{csv_path_airports.as_posix()}')
         WHERE ident = ?;
     """
-    result = con.execute(query, (airport_oaci,)).df()
+    result = con.execute(query, (airport_icao,)).df()
 
     if result.empty:
-        print(f"{datetime.now()} - Airport '{airport_oaci}' NOT found in database.")
+        print(f"{datetime.now()} - Airport '{airport_icao}' NOT found in database.")
         return []
     else:
-        print(f"{datetime.now()} - Airport '{airport_oaci}' found in database.")
+        print(f"{datetime.now()} - Airport '{airport_icao}' found in database.")
         return [result.loc[0,"latitude_deg"], result.loc[0,"longitude_deg"]]

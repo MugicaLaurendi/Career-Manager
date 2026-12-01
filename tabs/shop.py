@@ -43,26 +43,26 @@ def render(user_id):
                 col_1, col_2 = st.columns(2)
 
                 with col_1:
-                    st.markdown(f"**Name :** {selected_aircraft['name']}")
-                    st.markdown(f"**Manufacturer :** {selected_aircraft['manufacturer']}")
-                    st.markdown(f"**Price :** $ {selected_aircraft['price_usd']:,}".replace(',', ' '))
-                    st.markdown(f"**Category :** {selected_aircraft['category']}")
-                    st.markdown(f"**Engine type :** {selected_aircraft['engine_type']}")
-                    st.markdown(f"**Max speed :** {selected_aircraft['max_speed_kts']} kts")
-                    st.markdown(f"**Cruise speed :** {selected_aircraft['cruise_speed_kts']} kts")
+                    st.markdown(f"**Name:** {selected_aircraft['name']}")
+                    st.markdown(f"**Manufacturer:** {selected_aircraft['manufacturer']}")
+                    st.markdown(f"**Price:** $ {selected_aircraft['price_usd']:,}".replace(',', ' '))
+                    st.markdown(f"**Category:** {selected_aircraft['category']}")
+                    st.markdown(f"**Engine type:** {selected_aircraft['engine_type']}")
+                    st.markdown(f"**Max speed:** {selected_aircraft['max_speed_kts']} kts")
+                    st.markdown(f"**Cruise speed:** {selected_aircraft['cruise_speed_kts']} kts")
 
                 with col_2:
-                    st.markdown(f"**Range :** {selected_aircraft['range_nm']} nm")
-                    st.markdown(f"**Avg fuel consumption :** {selected_aircraft['avg_fuel_consumption_gal_h']} gal/h")
-                    st.markdown(f"**Service ceiling :** {selected_aircraft['service_ceiling_ft']} ft")
-                    st.markdown(f"**Max payload :** {selected_aircraft['max_payload_kg']} kg")
-                    st.markdown(f"**Max passengers :** {selected_aircraft['max_passengers']}")
+                    st.markdown(f"**Range:** {selected_aircraft['range_nm']} nm")
+                    st.markdown(f"**Avg fuel consumption:** {selected_aircraft['avg_fuel_consumption_gal_h']} gal/h")
+                    st.markdown(f"**Service ceiling:** {selected_aircraft['service_ceiling_ft']} ft")
+                    st.markdown(f"**Max payload:** {selected_aircraft['max_payload_kg']} kg")
+                    st.markdown(f"**Max passengers:** {selected_aircraft['max_passengers']}")
 
                 @st.dialog("Confirm Purchase", width="medium")
                 def confirm_buy():
                     st.info(f"You are about to purchase the aircraft for **$ {selected_aircraft['price_usd']:,}**".replace(',', ' '), icon="ℹ️")
 
-                    select_aircraft_location = st.text_input("Enter OACI code of the airport where you want to park your new aircraft :", placeholder=f"current location : {get_user_location(user_id).loc[0, 'current_location']}")
+                    select_aircraft_location = st.text_input("Enter the ICAO code of the airport where you want to park your new aircraft:", placeholder=f"current location: {get_user_location(user_id).loc[0, 'current_location']}")
 
                     col_1, col_2 = st.columns(2)
                     with col_1:
@@ -80,14 +80,14 @@ def render(user_id):
                                     expense_from_wallet(user_id, selected_aircraft['price_usd'], "Aircraft purchase", selected_aircraft['name'])
                                     st.success("Aircraft purchased!", width="stretch")
                                     time.sleep(2)
-                                    st.toast("A new aircraft has been added to your hangar !", icon="✈️")
+                                    st.toast("A new aircraft has been added to your hangar!", icon="✈️")
                                     st.rerun()
 
                     with col_2:
                         if st.button("Decline", type="secondary", width="stretch"):
                             st.rerun()
 
-                # Boutons pour compléter le contrat
+                # Button to buy the aircraft
                 if pd.isna(selected_aircraft['price_usd']):
                     st.write("ⓘ  This aircraft is not for sale.")
                 elif st.button("Buy for $ " + f"{selected_aircraft['price_usd']:,}".replace(',', ' '), type="primary", width="stretch"):

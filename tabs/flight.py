@@ -25,7 +25,7 @@ from scripts.database_requests import (
 
 
 def distance_from_current_location(user_id, dest_lat, dest_lon):
-    """Distance (nm) depuis la position du pilote, qui peut différer de l'aéroport recherché dans Contracts."""
+    """Distance (nm) from the pilot's location, which may differ from the airport searched in Contracts."""
 
     origin = get_airport_location(get_user_location(user_id).loc[0, 'current_location'])
     return distance_gps(origin[0], origin[1], dest_lat, dest_lon)
@@ -40,16 +40,16 @@ def render_fuel_estimate(user_id, distance_nm):
     needed = get_fuel_consumption(distance_nm, aircraft)
     remaining = get_fuel_remaining(aircraft)
 
-    st.markdown(f"**Estimated fuel :** {needed:,.1f} gal ({remaining:,.1f} gal on board)".replace(',', ' '))
+    st.markdown(f"**Estimated fuel:** {needed:,.1f} gal ({remaining:,.1f} gal on board)".replace(',', ' '))
     if needed > remaining:
         st.warning("Not enough fuel on board for this flight. You can refuel in the hangar.", icon="⛽")
 
 
 def get_flight_blocker(user_id):
-    """Message expliquant pourquoi l'avion actif ne peut pas voler, None s'il le peut."""
+    """Message explaining why the current aircraft can't fly, None if it can."""
 
     aircraft = get_user_current_aircraft(user_id).iloc[0]
-    # Sous 0.05, le niveau est affiché 0.0 % : il est considéré comme nul
+    # Below 0.05, the level is displayed as 0.0 %: it is treated as zero
     reasons = []
     if get_fuel_capacity(aircraft['id_aircraft']) > 0 and not aircraft['fuel_level'] >= 0.05:
         reasons.append("fuel level is at 0 %")
@@ -73,14 +73,14 @@ def render(user_id, airport_origin, center_lat, center_lon):
 
             st.subheader("Free flight")
 
-            # Créer la carte
-            style_carte = "OpenStreetMap"
-            m_free_flight = folium.Map(location=[center_lat, center_lon], zoom_start=6, tiles=style_carte)
+            # Create the map
+            map_style = "OpenStreetMap"
+            m_free_flight = folium.Map(location=[center_lat, center_lon], zoom_start=6, tiles=map_style)
 
-            # Ajouter le marqueur de l'aéroport d'origine (avec couleur différente)
+            # Add the origin airport marker (in a different color)
             folium.Marker(
                 location=[center_lat, center_lon],
-                popup=f"OACI: {airport_origin}, Lat: {center_lat}, Lon: {center_lon}",
+                popup=f"ICAO: {airport_origin}, Lat: {center_lat}, Lon: {center_lon}",
                 icon=folium.Icon(color="green", icon="plane")
             ).add_to(m_free_flight)
 
@@ -91,7 +91,7 @@ def render(user_id, airport_origin, center_lat, center_lon):
                     icon=folium.Icon(color="green", icon="arrow-down")
                 ).add_to(m_free_flight)
 
-                # Ajout de la ligne reliant les deux points
+                # Add the line connecting the two points
                 folium.PolyLine(
                     locations=[(center_lat, center_lon), (st.session_state.dest_ff_lat, st.session_state.dest_ff_lon)],
                     color="black",
@@ -100,12 +100,12 @@ def render(user_id, airport_origin, center_lat, center_lon):
                     dash_array="10, 10"
                 ).add_to(m_free_flight)
 
-            # Affichage de la carte
+            # Display the map
             st_folium(m_free_flight, width="100%", height=400, use_container_width=False, key="map_free_flight")
 
-            st.write(f"Current location : **{get_user_location(user_id).loc[0, 'current_location']}**")
+            st.write(f"Current location: **{get_user_location(user_id).loc[0, 'current_location']}**")
             dest_ff_coo = []
-            airport_destination_ff = st.text_input("Select a destination (OACI) :", key='free_flight_input')
+            airport_destination_ff = st.text_input("Select a destination (ICAO):", key='free_flight_input')
             if st.button("Search destination"):
                 dest_ff_coo = get_airport_location(airport_destination_ff)
                 if dest_ff_coo == []:
@@ -117,17 +117,17 @@ def render(user_id, airport_origin, center_lat, center_lon):
 
             if st.session_state.dest_ff_lat != 0 or st.session_state.dest_ff_lon != 0:
                 distance_ff = distance_from_current_location(user_id, st.session_state.dest_ff_lat, st.session_state.dest_ff_lon)
-                st.markdown(f"**Distance :** {distance_ff} nm")
+                st.markdown(f"**Distance:** {distance_ff} nm")
                 render_fuel_estimate(user_id, distance_ff)
 
             if flight_blocker:
                 st.error(flight_blocker, icon="⛔")
 
-            if st.button(f"Flight to destination ", type="primary", width="stretch", disabled=flight_blocker is not None) and not flight_blocker:
+            if st.button(f"Fly to destination", type="primary", width="stretch", disabled=flight_blocker is not None) and not flight_blocker:
                 if st.session_state.dest_ff_lat == 0 and st.session_state.dest_ff_lon == 0:
                     st.warning("No destination selected")
                 elif (dest_coo := get_airport_location(airport_destination_ff)) != []:
-                    # Calculé avant de déplacer le pilote, sur l'aéroport réellement saisi
+                    # Computed before moving the pilot, using the airport actually entered
                     distance_flown = distance_from_current_location(user_id, dest_coo[0], dest_coo[1])
                     consumed = consume_fuel(user_id, distance_flown)
                     apply_flight_wear(user_id, distance_flown)
@@ -159,18 +159,18 @@ def render(user_id, airport_origin, center_lat, center_lon):
                     with st.container(border=True, width="content"):
                         st.markdown(f"**{contract.loc[0,'departure_airport']}**  ➜  **{contract.loc[0,'arrival_airport']}**")
 
-                    st.markdown(f"**Category :** {contract.loc[0,'contract_category']}")
-                    st.markdown(f"**Distance :** {contract.loc[0,'distance_nm']} nm")
+                    st.markdown(f"**Category:** {contract.loc[0,'contract_category']}")
+                    st.markdown(f"**Distance:** {contract.loc[0,'distance_nm']} nm")
                     render_fuel_estimate(user_id, contract.loc[0, 'distance_nm'])
-                    st.markdown(f"**country :** {contract.loc[0,'country_code']}")
-                    st.markdown(f"**city :** {contract.loc[0,'city_name']}")
-                    st.markdown(f"**Cargo :** {contract.loc[0,'cargo']}")
-                    st.markdown(f"**Departure hour :** {contract.loc[0,'departure_hour']}")
-                    st.markdown(f"**Departure weather :** {contract.loc[0,'departure_weather']}")
-                    st.markdown(f"**Reward :** $ {contract.loc[0,'reward']}")
+                    st.markdown(f"**Country:** {contract.loc[0,'country_code']}")
+                    st.markdown(f"**City:** {contract.loc[0,'city_name']}")
+                    st.markdown(f"**Cargo:** {contract.loc[0,'cargo']}")
+                    st.markdown(f"**Departure hour:** {contract.loc[0,'departure_hour']}")
+                    st.markdown(f"**Departure weather:** {contract.loc[0,'departure_weather']}")
+                    st.markdown(f"**Reward:** $ {contract.loc[0,'reward']}")
                     interest_due = sum(get_interest(contract.loc[0, 'reward'], rate) for rate in get_loans(user_id)['rate_percent'])
                     if interest_due:
-                        st.markdown(f"**Loan interest :** - $ {interest_due:,}".replace(',', ' '))
+                        st.markdown(f"**Loan interest:** - $ {interest_due:,}".replace(',', ' '))
 
                     if flight_blocker:
                         st.error(flight_blocker, icon="⛔")
@@ -183,7 +183,7 @@ def render(user_id, airport_origin, center_lat, center_lon):
                         col_1, col_2 = st.columns(2)
                         with col_1:
                             if st.button("Confirm", type="primary", width="stretch"):
-                                # Revérifié ici : le niveau a pu changer depuis l'ouverture du dialogue
+                                # Checked again here: the level may have changed since the dialog was opened
                                 if blocker := get_flight_blocker(user_id):
                                     st.error(blocker, icon="⛔")
                                 elif get_contract_accepted(user_id).empty == False:
@@ -220,36 +220,36 @@ def render(user_id, airport_origin, center_lat, center_lon):
                             if st.button("Decline", type="secondary", width="stretch"):
                                 st.rerun()
 
-                    # Boutons pour compléter le contrat
+                    # Button to complete the contract
                     if left.button("Completed", type="primary", width="stretch", disabled=flight_blocker is not None) and not flight_blocker:
                         confirm_complete()
 
-                    # Bouton pour annuler le contrat
+                    # Button to abort the contract
                     if right.button("Abort", type="secondary", width="stretch"):
                         confirm_abort()
 
                 with col_contract_map:
 
                     if contract is not None and not contract.empty:
-                        # Créer la carte centrée sur l'aéroport de départ
-                        style_carte = "OpenStreetMap"
-                        m = folium.Map(location=[center_lat, center_lon], zoom_start=6, tiles=style_carte)
+                        # Create the map centered on the departure airport
+                        map_style = "OpenStreetMap"
+                        m = folium.Map(location=[center_lat, center_lon], zoom_start=6, tiles=map_style)
 
-                        # Ajouter le marqueur de l'aéroport d'origine (avec couleur différente)
+                        # Add the origin airport marker (in a different color)
                         folium.Marker(
                             location=[center_lat, center_lon],
-                            popup=f"OACI: {airport_origin}, Lat: {center_lat}, Lon: {center_lon}",
+                            popup=f"ICAO: {airport_origin}, Lat: {center_lat}, Lon: {center_lon}",
                             icon=folium.Icon(color="green", icon="plane")
                         ).add_to(m)
 
-                        # Ajouter un marqueur pour la destination
+                        # Add a marker for the destination
                         folium.Marker(
                             location=[contract.loc[0, 'latitude'], contract.loc[0, 'longitude']],
-                            tooltip=f"OACI: {contract['arrival_airport'].iloc[0]}</br> Contract ID: {contract.iloc[0, 0]}</br> Distance: {contract['distance_nm'].iloc[0]} nm</br> Reward: ${contract['reward'].iloc[0]}",
+                            tooltip=f"ICAO: {contract['arrival_airport'].iloc[0]}</br> Contract ID: {contract.iloc[0, 0]}</br> Distance: {contract['distance_nm'].iloc[0]} nm</br> Reward: ${contract['reward'].iloc[0]}",
                             icon=folium.Icon(color="blue", icon="book")
                         ).add_to(m)
 
-                        # Ajout de la ligne reliant les deux points
+                        # Add the line connecting the two points
                         folium.PolyLine(
                             locations=[(center_lat, center_lon), (contract.loc[0, 'latitude'], contract.loc[0, 'longitude'])],
                             color="black",
@@ -258,16 +258,16 @@ def render(user_id, airport_origin, center_lat, center_lon):
                             dash_array="10, 10"
                         ).add_to(m)
 
-                        # Affichage de la carte
+                        # Display the map
                         st_folium(m, width="100%", height=500, use_container_width=False, key="map_current_contract")
                     else:
                         st.subheader("Destination map")
-                        st.write("ⓘ  Aucune destination à afficher pour le moment.")
+                        st.write("ⓘ  No destination to display yet.")
 
             else:
                 st.subheader("Current contract")
-                st.write("ⓘ  Aucun contrat accepté pour le moment.")
+                st.write("ⓘ  No accepted contract yet.")
 
-        st.subheader("Historic")
+        st.subheader("History")
 
         historic_contracts = st.dataframe(get_contract_historical(user_id), hide_index=True, column_config={"reward": st.column_config.NumberColumn("Reward", format="$ %,d")})

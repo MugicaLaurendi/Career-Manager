@@ -40,23 +40,23 @@ CONTRACT_TEMPLATE = [
     ]
 
 
-def calcul_bounding_box(lat_origine, lon_origine, distance_nm):
+def compute_bounding_box(lat_origin, lon_origin, distance_nm):
 
-    # Constante absolue : 1 degré de latitude = 60 milles nautiques
-    nm_par_degre_lat = 60.0
+    # Absolute constant: 1 degree of latitude = 60 nautical miles
+    nm_per_degree_lat = 60.0
 
-    # 1. Calcul du delta pour la latitude
-    delta_lat = distance_nm / nm_par_degre_lat
+    # 1. Compute the latitude delta
+    delta_lat = distance_nm / nm_per_degree_lat
     
-    # 2. Calcul du delta pour la longitude (dépend de la latitude actuelle)
-    # Plus on monte vers les pôles, plus les méridiens se resserrent
-    delta_lon = distance_nm / (nm_par_degre_lat * math.cos(math.radians(lat_origine)))
+    # 2. Compute the longitude delta (depends on the current latitude)
+    # The closer to the poles, the closer together the meridians are
+    delta_lon = distance_nm / (nm_per_degree_lat * math.cos(math.radians(lat_origin)))
 
-    # 3. Calcul des coordonnées de la boîte
-    lat_min = lat_origine - delta_lat
-    lat_max = lat_origine + delta_lat
-    lon_min = lon_origine - delta_lon
-    lon_max = lon_origine + delta_lon
+    # 3. Compute the box coordinates
+    lat_min = lat_origin - delta_lat
+    lat_max = lat_origin + delta_lat
+    lon_min = lon_origin - delta_lon
+    lon_max = lon_origin + delta_lon
 
     return {
         "lat_min": round(lat_min, 6),
@@ -67,80 +67,80 @@ def calcul_bounding_box(lat_origine, lon_origine, distance_nm):
 
 
 def distance_gps(lat1, lon1, lat2, lon2):
-    # Rayon moyen de la Terre en miles nautiques
-    # 1 mile nautique = 1,852 km
+    # Mean Earth radius in nautical miles
+    # 1 nautical mile = 1.852 km
     R = 6371.0 / 1.852   # ≈ 3440.065 NM
 
-    # Conversion des degrés en radians
+    # Convert degrees to radians
     lat1, lon1, lat2, lon2 = map(radians, [lat1, lon1, lat2, lon2])
 
-    # Différences
+    # Differences
     dlat = lat2 - lat1
     dlon = lon2 - lon1
 
-    # Formule de Haversine
+    # Haversine formula
     a = sin(dlat / 2)**2 + cos(lat1) * cos(lat2) * sin(dlon / 2)**2
     c = 2 * asin(sqrt(a))
 
-    # Distance en miles nautiques (NM)
+    # Distance in nautical miles (NM)
     return round(R * c)
 
-def search_airport(airport_oaci):
-    # Chemin du fichier CSV depuis le dossier racine du projet
+def search_airport(airport_icao):
+    # CSV file path from the project root folder
     project_root = Path(__file__).resolve().parent.parent
     csv_path_airports = project_root / "data" / "airports.csv"
     if not csv_path_airports.exists():
-        raise FileNotFoundError(f"Fichier introuvable : {csv_path_airports}")
+        raise FileNotFoundError(f"File not found: {csv_path_airports}")
 
-    # Connexion en mémoire
+    # In-memory connection
     con = duckdb.connect()
 
-    # Requête pour récupérer les coordonnées de l'aéroport d'origine
+    # Query to get the coordinates of the origin airport
     query = (f"""
         SELECT latitude_deg, longitude_deg
         FROM read_csv_auto('{csv_path_airports.as_posix()}')
-        WHERE ident = '{airport_oaci}' ;
+        WHERE ident = '{airport_icao}' ;
     """)
     result_origin = con.execute(query).fetchall()
     
     if not result_origin:
-        raise ValueError(f"Aéroport '{airport_oaci}' non trouvé dans la base de données")
+        raise ValueError(f"Airport '{airport_icao}' not found in the database")
     
-    lat_aeroport, lon_aeroport = result_origin[0]
+    lat_airport, lon_airport = result_origin[0]
 
-    return [(airport_oaci, lat_aeroport, lon_aeroport)]
+    return [(airport_icao, lat_airport, lon_airport)]
 
 
 def search_contract(airport_origin: str, contract_type_selected: list, destination_category_selected: list, dist_min: int, dist_max: int) -> pd.DataFrame:
 
 
 
-    # Chemin du fichier CSV depuis le dossier racine du projet
+    # CSV file path from the project root folder
     project_root = Path(__file__).resolve().parent.parent
     csv_path_airports = project_root / "data" / "airports.csv"
     if not csv_path_airports.exists():
-        raise FileNotFoundError(f"Fichier introuvable : {csv_path_airports}")
+        raise FileNotFoundError(f"File not found: {csv_path_airports}")
 
-    # Connexion en mémoire
+    # In-memory connection
     con = duckdb.connect()
 
-    # Récupère les coordonnées de l'aéroport d'origine
+    # Get the coordinates of the origin airport
     airport_origin_info = search_airport(airport_origin)
-    lat_aeroport, lon_aeroport = airport_origin_info[0][1], airport_origin_info[0][2]
+    lat_airport, lon_airport = airport_origin_info[0][1], airport_origin_info[0][2]
 
-    # Calcule les boîtes de recherche
-    box_min = calcul_bounding_box(lat_aeroport, lon_aeroport, dist_min)
-    box_max = calcul_bounding_box(lat_aeroport, lon_aeroport, dist_max)
+    # Compute the search boxes
+    box_min = compute_bounding_box(lat_airport, lon_airport, dist_min)
+    box_max = compute_bounding_box(lat_airport, lon_airport, dist_max)
 
-    # Construire la condition pour filtrer les catégories d'aéroport d'arrivée
+    # Build the condition filtering the arrival airport categories
     if destination_category_selected == [] :
-        destination_category_condition = "1=1"  # Pas de filtre sur la catégorie d'aéroport
+        destination_category_condition = "1=1"  # No airport category filter
     else:
         list_destination_category = [f"'{cat}'" for cat in destination_category_selected]
         destination_category_condition = f"type IN ({', '.join(list_destination_category)})"
         print(destination_category_condition)
 
-    # Requête pour récupérer les aéroports dans la zone d'anneau
+    # Query to get the airports within the ring area
     query = (f"""
         SELECT ident, type, latitude_deg, longitude_deg, elevation_ft, iso_country, municipality
         FROM read_csv_auto('{csv_path_airports.as_posix()}')
@@ -155,15 +155,15 @@ def search_contract(airport_origin: str, contract_type_selected: list, destinati
     airports_df = con.execute(query).df()
 
 
-    # nombre de contrats à sélectionner par catégorie de mission
+    # Number of contracts to select per mission category
     quantity_to_select_by_category = min(QUANTITY_OF_CONTRACTS, len(airports_df)) // len(CONTRACT_TYPES_TUPLE)
 
 
-    # Initilisation du datframe de contrats
+    # Initialize the contracts dataframe
     contracts_df = pd.DataFrame(data= None, columns=CONTRACT_TEMPLATE)
     print(contracts_df)
     
-    # Générer des contrats pour chaque type de mission
+    # Generate contracts for each mission type
     for contract_type in contract_type_selected:
             selected_airports = airports_df.sample(n=quantity_to_select_by_category, replace=False) if len(airports_df) >= quantity_to_select_by_category else airports_df.sample(n=quantity_to_select_by_category, replace=True)
             for id, row in selected_airports.iterrows():
@@ -196,39 +196,39 @@ def search_contract(airport_origin: str, contract_type_selected: list, destinati
         
         if row['contract_category'] == "Cargo":
     
-            # Calcul de la distance pour chaque aéroport d'arrivée
-            distance = distance_gps(lat_aeroport, lon_aeroport, row['latitude'], row['longitude'])
+            # Compute the distance to each arrival airport
+            distance = distance_gps(lat_airport, lon_airport, row['latitude'], row['longitude'])
 
-            # calcul de la recompense pour chaque contrat
+            # Compute the reward of each contract
             reward = distance * CONTRACT_REWARDS[row['contract_category']]
         
-            # ajout de l'heure de départ et de la météo (valeurs aléatoires)
+            # Add the departure hour and weather (random values)
             departure_hour = f"{random.randint(0, 23)}:{random.randint(0, 59):02d}"
             departure_weather = random.choice(["Clear", "Cloudy", "Rain", "Snow", "Fog", "Thunderstorm"])
 
-            # ajout de la cargaison
-            cargo = f"{random.randint(100, 400)} lbs"  # Quantité de cargaison en livres
+            # Add the cargo
+            cargo = f"{random.randint(100, 400)} lbs"  # Cargo weight in pounds
 
 
         # -------------------------------------------------- PASSENGER --------------------------------------------------   
 
         if row['contract_category'] == "Passenger":
     
-            # Calcul de la distance pour chaque aéroport d'arrivée
-            distance = distance_gps(lat_aeroport, lon_aeroport, row['latitude'], row['longitude'])
+            # Compute the distance to each arrival airport
+            distance = distance_gps(lat_airport, lon_airport, row['latitude'], row['longitude'])
 
-            # calcul de la recompense pour chaque contrat
+            # Compute the reward of each contract
             reward = distance * CONTRACT_REWARDS[row['contract_category']]
         
-            # ajout de l'heure de départ et de la météo (valeurs aléatoires)
+            # Add the departure hour and weather (random values)
             departure_hour = f"{random.randint(0, 23)}:{random.randint(0, 59):02d}"
             departure_weather = random.choice(["Clear", "Cloudy", "Rain", "Snow", "Fog", "Thunderstorm"])
 
-            # ajout des passagers
-            cargo = f" {random.randint(1, 3)} persons ({random.randint(100, 400)} lbs)"  # Nombre de passagers et poids total
+            # Add the passengers
+            cargo = f" {random.randint(1, 3)} persons ({random.randint(100, 400)} lbs)"  # Number of passengers and total weight
 
 
-        # ---------------- Mise à jour du dataframe de contrats ----------------
+        # ---------------- Update the contracts dataframe ----------------
 
         contracts_df.loc[index] = {
             'contract_category': row['contract_category'],

@@ -17,9 +17,9 @@ print(test)
 
 
 
-# Etat final
+# Final state
 tables = con.execute("SHOW TABLES").fetchall()
-print("FINAL STATE :")
+print("FINAL STATE:")
 print(tables)
 
 

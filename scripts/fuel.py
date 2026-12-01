@@ -6,7 +6,7 @@ import pandas as pd
 from scripts.paths import DATA_DIR
 
 
-FUEL_PRICE_PER_GAL = 6  # $ par gallon, tous types de carburant confondus
+FUEL_PRICE_PER_GAL = 6  # $ per gallon, for all fuel types
 
 
 @lru_cache(maxsize=1)
@@ -16,7 +16,7 @@ def _fuel_capacities():
 
 
 def get_fuel_capacity(id_aircraft):
-    """Capacité du réservoir en gallons, 0 pour un appareil sans carburant (planeur, électrique, ballon)."""
+    """Tank capacity in gallons, 0 for an aircraft without fuel (glider, electric, balloon)."""
 
     if pd.isna(id_aircraft):
         return 0.0
@@ -25,7 +25,7 @@ def get_fuel_capacity(id_aircraft):
 
 
 def get_fuel_consumption(distance_nm, aircraft):
-    """Carburant nécessaire en gallons : temps de vol en croisière (h) x consommation (gal/h)."""
+    """Fuel required in gallons: cruise flight time (h) x consumption (gal/h)."""
 
     speed = aircraft["cruise_speed_kts"]
     consumption = aircraft["avg_fuel_consumption_gal_h"]
@@ -35,13 +35,13 @@ def get_fuel_consumption(distance_nm, aircraft):
 
 
 def get_fuel_remaining(aircraft):
-    """Carburant à bord en gallons."""
+    """Fuel on board in gallons."""
 
     level = aircraft["fuel_level"]
     return 0.0 if pd.isna(level) else get_fuel_capacity(aircraft["id_aircraft"]) * float(level) / 100
 
 
 def get_fuel_cost(gallons):
-    """Prix en dollars entiers (le portefeuille est un entier)."""
+    """Price in whole dollars (the wallet is an integer)."""
 
     return math.ceil(round(gallons * FUEL_PRICE_PER_GAL, 4))

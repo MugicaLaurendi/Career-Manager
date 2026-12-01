@@ -24,7 +24,7 @@ def render_new_loan(user_id, loans):
     st.subheader("New loan")
 
     total_rate = int(loans["rate_percent"].sum())
-    st.markdown(f"**Share of contracts taken by the bank :** {total_rate} % (max {MAX_TOTAL_RATE} %)")
+    st.markdown(f"**Share of contracts taken by the bank:** {total_rate} % (max {MAX_TOTAL_RATE} %)")
 
     amount = st.selectbox(
         "Loan offer",
@@ -37,10 +37,10 @@ def render_new_loan(user_id, loans):
     wallet = int(get_user_intels(user_id)['wallet'].iloc[0])
 
     if down_payment > 0:
-        st.markdown(f"**Down payment ({DOWN_PAYMENT_PERCENT} %) :** {format_money(down_payment)}")
+        st.markdown(f"**Down payment ({DOWN_PAYMENT_PERCENT} %):** {format_money(down_payment)}")
     else:
-        st.markdown("**Down payment :** none")
-    st.markdown(f"**Amount to repay :** {format_money(amount - down_payment)}")
+        st.markdown("**Down payment:** none")
+    st.markdown(f"**Amount to repay:** {format_money(amount - down_payment)}")
 
     refusal = None
     if total_rate + rate > MAX_TOTAL_RATE:
@@ -53,7 +53,7 @@ def render_new_loan(user_id, loans):
     @st.dialog("Confirm the loan", width="medium")
     def confirm_loan():
         down_payment_text = f" A down payment of **{format_money(down_payment)}** will be taken from your wallet and deducted from the amount to repay." if down_payment > 0 else ""
-        # Plusieurs $ dans un même texte seraient interprétés comme une formule LaTeX
+        # Several $ in the same text would be interpreted as a LaTeX formula
         st.info(f"You are about to borrow **{format_money(amount)}**.{down_payment_text} The bank will take **{rate} %** of each completed contract as interest until you have repaid the full loan.".replace("$", "\\$"), icon="ℹ️")
         col_1, col_2 = st.columns(2)
         with col_1:
@@ -98,7 +98,7 @@ def render_loans(user_id, loans):
         loan_id = st.selectbox("Loan to repay", list(remaining_by_id), format_func=lambda value: f"#{value}")
 
     remaining = remaining_by_id[loan_id]
-    # La clé change avec le capital restant : après un remboursement, le montant proposé est recalculé
+    # The key changes with the remaining principal: after a repayment, the suggested amount is recomputed
     key = f"{loan_id}_{remaining}"
 
     with col_2:

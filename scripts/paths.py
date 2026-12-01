@@ -6,8 +6,8 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
 
-# Les sauvegardes sont hors du dossier de l'application : une mise à jour ne les écrase pas.
-# CAREER_MANAGER_HOME permet de choisir un autre emplacement (tests, clé USB...).
+# Saves live outside the application folder, so an update does not overwrite them.
+# CAREER_MANAGER_HOME allows choosing another location (tests, USB stick...).
 USER_DIR = Path(
     os.environ.get("CAREER_MANAGER_HOME")
     or Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local" / "share") / "CareerManager"
@@ -17,7 +17,7 @@ PROFILE_IMAGES_DIR = USER_DIR / "profiles"
 
 
 def prepare_user_dir():
-    """Crée le dossier de sauvegarde et y copie une seule fois l'ancienne sauvegarde de data/."""
+    """Create the save folder and copy the old save from data/ into it, once only."""
 
     PROFILE_IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -32,7 +32,7 @@ def prepare_user_dir():
     if legacy_wal.exists():
         shutil.copy2(legacy_wal, USER_DIR / "database.duckdb.wal")
 
-    # La base n'apparaît sous son nom définitif qu'une fois entièrement copiée
+    # The database only gets its final name once fully copied
     temporary = USER_DIR / "database.duckdb.tmp"
     shutil.copy2(legacy_database, temporary)
     os.replace(temporary, DATABASE_PATH)
