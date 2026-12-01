@@ -15,8 +15,57 @@ REFUSALS = {
 }
 
 
+def amount_color(amount):
+    """CSS of an amount: green for a gain, red for an expense."""
+    if amount > 0:
+        return "color: green"
+    if amount < 0:
+        return "color: red"
+    return ""
+
+
 def format_money(amount):
     return f"$ {amount:,}".replace(',', ' ')
+
+
+def format_signed_money(amount):
+    """Money with its sign in front, so that st.metric colors it: "+$ 500", "-$ 1 200"."""
+    sign = "-" if amount < 0 else "+"
+    return f"{sign}{format_money(abs(amount))}"
+
+
+def render_wallet(wallet, loans, transactions):
+
+    debt = int(loans["remaining"].sum())
+    last_amount = int(transactions["amount"].iloc[0]) if not transactions.empty else None
+
+    col_wallet, col_debt, col_net = st.columns(3)
+
+    with col_wallet:
+        st.metric(
+            "Wallet",
+            f"**{format_money(wallet)}**",
+            delta=None if last_amount is None else f"{format_signed_money(last_amount)} (last transaction)",
+            border=True,
+        )
+
+    with col_debt:
+        st.metric(
+            "Left to repay",
+            format_money(debt),
+            delta=f"{len(loans)} loan{'s' if len(loans) > 1 else ''} in progress" if debt > 0 else "No debt",
+            delta_color="off",
+            delta_arrow="off",
+            border=True,
+        )
+
+    with col_net:
+        st.metric(
+            "Net balance",
+            format_money(wallet - debt),
+            help="Wallet minus the principal left to repay.",
+            border=True,
+        )
 
 
 def render_new_loan(user_id, loans):
@@ -120,6 +169,11 @@ def render_loans(user_id, loans):
 def render(user_id):
 
     loans = get_loans(user_id)
+    user_intels = get_user_intels(user_id)
+
+    transactions = get_bank_transactions(user_id)
+
+    render_wallet(int(user_intels['wallet'].iloc[0]), loans, transactions)
 
     col_new_loan, col_loans = st.columns([1, 2])
 
@@ -135,11 +189,11 @@ def render(user_id):
 
         st.subheader("Transaction history")
 
-        transactions = get_bank_transactions(user_id)
         if transactions.empty:
             st.write("ⓘ  No transaction yet.")
         else:
-            st.dataframe(transactions, hide_index=True, column_config={
+            styled = transactions.style.apply(lambda column: column.map(amount_color), subset=["amount"])
+            st.dataframe(styled, hide_index=True, column_config={
                 "date": st.column_config.DatetimeColumn("Date", format="YYYY-MM-DD HH:mm"),
                 "category": st.column_config.TextColumn("Category"),
                 "description": st.column_config.TextColumn("Description"),
