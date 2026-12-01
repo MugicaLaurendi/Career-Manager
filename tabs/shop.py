@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from scripts.aircraft_image import get_aircraft_thumbnail
+from scripts.paths import DATA_DIR
 from scripts.database_requests import (
     get_user_intels,
     get_user_location,
@@ -19,7 +20,7 @@ def render(user_id):
 
     with col_list:
 
-        df_aircrafts = pd.read_csv("./data/aircraft.csv")
+        df_aircrafts = pd.read_csv(DATA_DIR / "aircraft.csv")
 
         df_aircrafts["image"] = df_aircrafts["id"].apply(get_aircraft_thumbnail)
 
@@ -76,7 +77,7 @@ def render(user_id):
                                     st.warning("The entered airport code is not valid.", width="stretch")
                                 else:
                                     add_user_aircraft(user_id, select_aircraft_location, selected_aircraft)
-                                    expense_from_wallet(user_id, selected_aircraft['price_usd'])
+                                    expense_from_wallet(user_id, selected_aircraft['price_usd'], "Aircraft purchase", selected_aircraft['name'])
                                     st.success("Aircraft purchased!", width="stretch")
                                     time.sleep(2)
                                     st.toast("A new aircraft has been added to your hangar !", icon="✈️")
@@ -87,7 +88,9 @@ def render(user_id):
                             st.rerun()
 
                 # Boutons pour compléter le contrat
-                if st.button("Buy for $ " + f"{selected_aircraft['price_usd']:,}".replace(',', ' '), type="primary", width="stretch"):
+                if pd.isna(selected_aircraft['price_usd']):
+                    st.write("ⓘ  This aircraft is not for sale.")
+                elif st.button("Buy for $ " + f"{selected_aircraft['price_usd']:,}".replace(',', ' '), type="primary", width="stretch"):
                     confirm_buy()
 
             else:

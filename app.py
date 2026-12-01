@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 from datetime import datetime
 
+from scripts.init_database import SCHEMA, init_database
 from scripts.search_contract import search_airport
 from scripts.database_requests import get_user_location
 
@@ -18,6 +19,13 @@ st.markdown("""
         }
     </style>
 """, unsafe_allow_html=True)
+
+# Sauvegardes : créées au premier lancement, et à chaque changement du schéma
+@st.cache_resource(show_spinner=False)
+def prepare_database(schema):
+    init_database()
+
+prepare_database(SCHEMA)
 
 # Authentification (sélection de profil, sans mot de passe)
 

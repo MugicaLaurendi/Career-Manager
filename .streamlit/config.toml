@@ -1,3 +1,11 @@
 [theme]
 base="light"
 primaryColor="dodgerblue"
+
+[server]
+# Accessible uniquement depuis ce PC, sans demande d'email au premier lancement
+address="localhost"
+showEmailPrompt=false
+
+[browser]
+gatherUsageStats=false

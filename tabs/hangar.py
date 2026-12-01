@@ -10,9 +10,85 @@ from scripts.database_requests import (
     get_user_current_aircraft,
     get_users_aircrafts,
     update_user_current_aircraft,
+    refuel_aircraft,
+    maintain_aircraft,
 )
+from scripts.fuel import FUEL_PRICE_PER_GAL, get_fuel_capacity, get_fuel_cost, get_fuel_remaining
+from scripts.maintenance import get_maintenance_cost, get_maintenance_level, get_maintenance_price
 
 IMAGES_DIR = Path(__file__).resolve().parent.parent / "data" / "images"
+
+def render_refuel(user_id, aircraft, fuel_capacity, fuel_remaining):
+
+    st.subheader("Refuel current aircraft")
+
+    if fuel_capacity == 0:
+        st.write("ⓘ  This aircraft does not use fuel.")
+        return
+
+    st.progress(min(max(fuel_remaining / fuel_capacity, 0.0), 1.0))
+
+    missing = fuel_capacity - fuel_remaining
+    if missing < 0.05:
+        st.write("ⓘ  The tank is full.")
+        return
+
+    # Les clés changent avec le niveau : après un ajout, la quantité proposée redevient le plein
+    key = f"{aircraft['id']}_{missing}"
+    col_1, col_2 = st.columns([1, 2], vertical_alignment="bottom")
+
+    with col_1:
+        gallons = st.number_input(f"Fuel to add (gal), $ {FUEL_PRICE_PER_GAL} / gal", min_value=0.0, max_value=missing,
+                                  value=missing, step=1.0, format="%.1f", key=f"refuel_gallons_{key}")
+
+    cost = get_fuel_cost(gallons)
+
+    with col_2:
+        clicked = st.button(f"Refuel for $ {cost:,}".replace(',', ' '), type="primary", disabled=gallons <= 0, key=f"refuel_button_{key}")
+
+    if clicked:
+        result = refuel_aircraft(user_id, gallons)
+        if result is None:
+            st.warning("You don't have enough money to buy this fuel.")
+        else:
+            st.toast(f"{result[0]:.1f} gal added for $ {result[1]:,}".replace(',', ' '), icon="⛽")
+            st.rerun()
+
+
+def render_maintenance(user_id, aircraft):
+
+    st.subheader("Maintain current aircraft")
+
+    level = get_maintenance_level(aircraft)
+    st.progress(level / 100)
+
+    missing = 100 - level
+    if missing < 0.05:
+        st.write("ⓘ  The aircraft is fully maintained.")
+        return
+
+    # Même principe que pour le carburant : les clés changent avec le niveau
+    key = f"{aircraft['id']}_{missing}"
+    price = f"{get_maintenance_price(aircraft):,.0f}".replace(',', ' ')
+    col_1, col_2 = st.columns([1, 2], vertical_alignment="bottom")
+
+    with col_1:
+        points = st.number_input(f"Maintenance (%), $ {price} / %", min_value=0.0, max_value=missing,
+                                 value=missing, step=1.0, format="%.1f", key=f"maintenance_points_{key}")
+
+    cost = get_maintenance_cost(points, aircraft)
+
+    with col_2:
+        clicked = st.button(f"Maintain for $ {cost:,}".replace(',', ' '), type="primary", disabled=points <= 0, key=f"maintenance_button_{key}")
+
+    if clicked:
+        result = maintain_aircraft(user_id, points)
+        if result is None:
+            st.warning("You don't have enough money to pay for this maintenance.")
+        else:
+            st.toast(f"Maintenance: + {result[0]:.1f} % for $ {result[1]:,}".replace(',', ' '), icon="🔧")
+            st.rerun()
+
 
 def render(user_id):
 
@@ -25,14 +101,22 @@ def render(user_id):
 
                 st.subheader("Current aircraft details")
 
-                current_aircraft_details = pd.DataFrame(get_user_current_aircraft(user_id), columns=["aircraft_model", "fuel_level", "maintenance_level", "purchase_price", "purchase_date", "manufacturer", "category", "engine_type", "max_speed_kts", "cruise_speed_kts", "range_nm", "avg_fuel_consumption_gal_h", "service_ceiling_ft", "max_payload_kg", "max_passengers", "id_aircraft"])
+                current_aircraft_details = pd.DataFrame(get_user_current_aircraft(user_id), columns=["aircraft_model", "fuel_level", "maintenance_level", "purchase_price", "purchase_date", "manufacturer", "category", "engine_type", "max_speed_kts", "cruise_speed_kts", "range_nm", "avg_fuel_consumption_gal_h", "service_ceiling_ft", "max_payload_kg", "max_passengers", "id_aircraft", "id"])
+
+                aircraft = current_aircraft_details.iloc[0]
+                fuel_capacity = get_fuel_capacity(aircraft["id_aircraft"])
+                fuel_remaining = get_fuel_remaining(aircraft)
+                if fuel_capacity > 0:
+                    fuel_text = f"{aircraft['fuel_level']:.1f} % ({fuel_remaining:,.1f} / {fuel_capacity:,.0f} gal)".replace(',', ' ')
+                else:
+                    fuel_text = "no fuel needed"
 
                 col_11, col_12, col_13 = st.columns(3)
 
                 with col_11:
                     st.markdown(f"**Model :** {current_aircraft_details['aircraft_model'].iloc[0]}")
-                    st.markdown(f"**Fuel level :** {current_aircraft_details['fuel_level'].iloc[0]} %")
-                    st.markdown(f"**Maintenance level :** {current_aircraft_details['maintenance_level'].iloc[0]} %")
+                    st.markdown(f"**Fuel level :** {fuel_text}")
+                    st.markdown(f"**Maintenance level :** {get_maintenance_level(aircraft):.1f} %")
                     st.markdown(f"**Range :** {current_aircraft_details['range_nm'].iloc[0]} nm")
                     st.markdown(f"**Cruise speed :** {current_aircraft_details['cruise_speed_kts'].iloc[0]} kts")
 
@@ -56,6 +140,16 @@ def render(user_id):
                 st.image(f"{IMAGES_DIR}/aircrafts/{current_aircraft_details['id_aircraft'].iloc[0]}.jpg")
 
 
+    col_refuel, col_maintenance = st.columns(2)
+
+    with col_refuel:
+        with st.container(border=True, height="stretch"):
+            render_refuel(user_id, aircraft, fuel_capacity, fuel_remaining)
+
+    with col_maintenance:
+        with st.container(border=True, height="stretch"):
+            render_maintenance(user_id, aircraft)
+
     with st.container(border=True):
 
         st.subheader("Hangar")
@@ -64,7 +158,7 @@ def render(user_id):
 
         df_user_aircrafts = pd.DataFrame(get_users_aircrafts(user_id), columns=["id", "aircraft_model", "hangar_location", "fuel_level", "maintenance_level", "purchase_price", "purchase_date"])
         user_aircraft_selection = st.dataframe(df_user_aircrafts[["aircraft_model", "hangar_location", "fuel_level", "maintenance_level", "purchase_price", "purchase_date", "id"]],
-                                                hide_index=True, on_select="rerun", selection_mode="single-row", column_config={"purchase_price": st.column_config.NumberColumn("Purchase price", format="$ %,d")})
+                                                hide_index=True, on_select="rerun", selection_mode="single-row", column_config={"fuel_level": st.column_config.NumberColumn("Fuel level", format="%.1f %%"), "maintenance_level": st.column_config.NumberColumn("Maintenance level", format="%.1f %%"), "purchase_price": st.column_config.NumberColumn("Purchase price", format="$ %,d")})
 
         if user_aircraft_selection.selection.rows:
             if st.button("Select this aircraft", type="primary"):

@@ -1,19 +1,14 @@
-from pathlib import Path
-
 import duckdb
 
-# Connexion en mémoire
-con = duckdb.connect('\data\database.duckdb')
-
-# Etat initial
-tables = con.execute("SHOW TABLES").fetchall()
-print(f"INITIAL STATE : {tables}")
+from scripts.paths import DATABASE_PATH, prepare_user_dir
 
 
-# ------------------ contracts_accepted -------------------
+SCHEMA = """
+    CREATE SEQUENCE IF NOT EXISTS users_aircrafts_id_seq;
+    CREATE SEQUENCE IF NOT EXISTS user_id_seq;
+    CREATE SEQUENCE IF NOT EXISTS loans_id_seq;
+    CREATE SEQUENCE IF NOT EXISTS bank_transactions_id_seq;
 
-
-query = (f"""
     CREATE TABLE IF NOT EXISTS contracts_accepted (
         contract_category VARCHAR,
         departure_airport VARCHAR,
@@ -32,15 +27,7 @@ query = (f"""
         reward INTEGER,
         user_id INTEGER
     );
-""")
-q = con.execute(query).fetchall()
-print("contracts_accepted table created")
 
-
-# ------------------ contracts_historical -------------------
-
-
-query = (f"""
     CREATE TABLE IF NOT EXISTS contracts_historical (
         status VARCHAR,
         reward INTEGER,
@@ -62,16 +49,6 @@ query = (f"""
         user_id INTEGER
         
     );
-""")
-q = con.execute(query).fetchall()
-print("contracts_historical table created")
-
-
-# ------------------ users_aircrafts -------------------
-
-
-query = (f"""
-    CREATE SEQUENCE users_aircrafts_id_seq;
 
     CREATE TABLE IF NOT EXISTS users_aircrafts (
         id INTEGER PRIMARY KEY DEFAULT nextval('users_aircrafts_id_seq'),
@@ -94,17 +71,7 @@ query = (f"""
         max_passengers INTEGER,
         purchase_price INTEGER
     );
-""")
-q = con.execute(query).fetchall()
-print("users_aircrafts table created")
 
-
-# ------------------ users -------------------
-
-
-query = (f"""
-    CREATE SEQUENCE user_id_seq;
-    
     CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY DEFAULT nextval('user_id_seq'),
         username VARCHAR,
@@ -112,40 +79,32 @@ query = (f"""
         current_aircraft INTEGER,
         current_location VARCHAR
     );
-""")
-q = con.execute(query).fetchall()
-print("users table created")
+
+    CREATE TABLE IF NOT EXISTS loans (
+        id INTEGER PRIMARY KEY DEFAULT nextval('loans_id_seq'),
+        user_id INTEGER,
+        start_date DATE,
+        amount INTEGER,
+        remaining INTEGER,
+        rate_percent INTEGER,
+        interest_paid BIGINT
+    );
+
+    CREATE TABLE IF NOT EXISTS bank_transactions (
+        id INTEGER PRIMARY KEY DEFAULT nextval('bank_transactions_id_seq'),
+        user_id INTEGER,
+        date TIMESTAMP,
+        category VARCHAR,
+        description VARCHAR,
+        amount INTEGER,
+        balance INTEGER
+    );
+"""
 
 
-# ------------------- INSERTIONS -------------------
+def init_database():
+    """Prépare le dossier de sauvegarde et crée les tables manquantes (sans toucher aux existantes)."""
 
-
-query = (f"""
-    INSERT INTO users (id, username, wallet, current_aircraft, current_location)
-         VALUES (1, 'Edward Lawrence', 10000, 1, 'LFCH');
-""")
-try:
-    q = con.execute(query).fetchall()
-    print("User inserted")
-except Exception:
-    print("User already exists")
-    pass
-AIRCRAFT_CSV_PATH = Path(__file__).resolve().parent.parent / "data" / "aircraft.csv"
-STARTER_AIRCRAFT_ID = 20
-
-query = (f"""
-    INSERT INTO users_aircrafts (user_id, id_aircraft, aircraft_model, hangar_location, fuel_level, maintenance_level, purchase_date, manufacturer, category, engine_type, max_speed_kts, cruise_speed_kts, range_nm, avg_fuel_consumption_gal_h, service_ceiling_ft, max_payload_kg, max_passengers, purchase_price)
-    SELECT 1, id, name, 'LFCH', 100, 100, DATE '2026-05-28', manufacturer, category, engine_type, max_speed_kts, cruise_speed_kts, range_nm, avg_fuel_consumption_gal_h, service_ceiling_ft, max_payload_kg, max_passengers, price_usd
-    FROM read_csv_auto('{AIRCRAFT_CSV_PATH.as_posix()}')
-    WHERE id = {STARTER_AIRCRAFT_ID};
-""")
-# try:
-q = con.execute(query).fetchall()
-print("User's aircraft inserted")
-# except Exception:
-#     print("User's aircraft already exists")
-#     pass
-
-# Etat final
-tables = con.execute("SHOW TABLES").fetchall()
-print(f"FINAL STATE : {tables}")
+    prepare_user_dir()
+    with duckdb.connect(str(DATABASE_PATH)) as con:
+        con.execute(SCHEMA)

@@ -1,11 +1,10 @@
-from pathlib import Path
-
 import streamlit as st
 from PIL import Image
 
+from scripts.paths import DATA_DIR, PROFILE_IMAGES_DIR
 
-PROFILE_IMAGES_DIR = Path(__file__).resolve().parent.parent / "data" / "images" / "profiles"
-PLACEHOLDER_IMAGE_PATH = Path(__file__).resolve().parent.parent / "data" / "images" / "placeholders" / "profile_placeholder.png"
+
+PLACEHOLDER_IMAGE_PATH = DATA_DIR / "images" / "placeholders" / "profil_placeholder.png"
 
 
 def save_profile_image(user_id, uploaded_file):

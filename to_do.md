@@ -13,11 +13,12 @@
 - [ ] Code de carte Folium dupliqué entre `contracts.py` et `flight.py` — à mutualiser dans un helper commun.
 - [x] Ajouter la gestion d'utilisateurs et une authentification
 - [x] ajouter une navbar sur la gauche
-- [ ] Ajouter la gestion du carburant
-- [ ] Dans le hangar, ajouter la possibilité de mettre du carburant et faire l'entretien
+- [x] Ajouter la gestion du carburant
+- [x] Dans le hangar, ajouter la possibilité de mettre du carburant
+- [x] Dans le hangar, ajouter la possibilité de faire l'entretien
 - [ ] Ajouter un calculateur de consomation. entrée : distance en nm, et sortie : quantitée consommé en gal
 - [ ] Rajouter des nouveaux types de contrats
-- [ ] Dans la banque, ajouter la possibilité de contracter un credit
-- [ ] Dans la banque, ajouter les logs (gains et pertes)
+- [x] Dans la banque, ajouter la possibilité de contracter un credit
+- [x] Dans la banque, ajouter les logs (gains et pertes)
 - [ ] Separer l'onglet flight en deux : free flight, contracts
 - [ ] Dans l'onglet free flight et dans l'onglet contracts, ajouter les logs liés au vol connecté a l'api MSFS2024

@@ -1,5 +1,7 @@
-streamlit
-folium
-streamlit-folium
-duckdb
-pandas
+streamlit==1.57.0
+folium==0.20.0
+streamlit-folium==0.26.2
+duckdb==1.5.2
+pandas==2.2.3
+numpy==2.2.3
+pillow==12.2.0
