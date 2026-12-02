@@ -1,3 +1,4 @@
+import altair as alt
 import streamlit as st
 
 from scripts.database_requests import (
@@ -66,6 +67,80 @@ def render_wallet(wallet, loans, transactions):
             help="Wallet minus the principal left to repay.",
             border=True,
         )
+
+
+TOOLTIP = [
+    alt.Tooltip("date:T", title="Date", format="%Y-%m-%d %H:%M"),
+    alt.Tooltip("category:N", title="Category"),
+    alt.Tooltip("description:N", title="Description"),
+    alt.Tooltip("amount:Q", title="Amount ($)", format=",d"),
+    alt.Tooltip("balance:Q", title="Balance ($)", format=",d"),
+]
+
+
+def last_movements(transactions, count):
+    """The last transactions in chronological order, with their position for the x axis."""
+    # The transactions come newest first
+    movements = transactions.head(count).iloc[::-1].reset_index(drop=True)
+    movements["order"] = movements.index
+    return movements
+
+
+def render_movements_chart(transactions, count=20):
+    """Bar chart of the last bank movements, oldest on the left: green for a gain, red for an expense."""
+
+    st.subheader("Bank movements")
+
+    if transactions.empty:
+        st.write("ⓘ  No transaction yet.")
+        return
+
+    movements = last_movements(transactions, count)
+    movements["type"] = movements["amount"].map(lambda amount: "Gain" if amount >= 0 else "Expense")
+
+    chart = (
+        alt.Chart(movements)
+        .mark_bar()
+        .encode(
+            x=alt.X("order:O", axis=None),
+            y=alt.Y("amount:Q", title=None, axis=alt.Axis(format="~s")),
+            color=alt.Color("type:N", scale=alt.Scale(domain=["Gain", "Expense"], range=["#2e9e4f", "#d64545"]), legend=None),
+            tooltip=TOOLTIP,
+        )
+        .properties(height=250)
+    )
+    st.altair_chart(chart, width="stretch")
+    st.caption(f"Last {len(movements)} transactions, oldest on the left.")
+
+
+def render_wallet_chart(transactions, count=100):
+    """Line of the wallet balance after each transaction."""
+
+    st.subheader("Wallet evolution")
+
+    if transactions.empty:
+        st.write("ⓘ  No transaction yet.")
+        return
+
+    movements = last_movements(transactions, count)
+
+    # The axis goes exactly from the lowest to the highest balance (not from 0)
+    low, high = int(movements["balance"].min()), int(movements["balance"].max())
+    scale = alt.Scale(domain=[low, high], nice=False) if low < high else alt.Scale(zero=False)
+
+    chart = (
+        alt.Chart(movements)
+        .mark_line(point=True)
+        .encode(
+            # One step per transaction, whatever the time between them
+            x=alt.X("order:O", title=None, axis=alt.Axis(labels=False, ticks=False)),
+            y=alt.Y("balance:Q", title=None, scale=scale, axis=alt.Axis(format="~s")),
+            tooltip=TOOLTIP,
+        )
+        .properties(height=250)
+    )
+    st.altair_chart(chart, width="stretch")
+    st.caption(f"Wallet after each of the last {len(movements)} transactions, oldest on the left.")
 
 
 def render_new_loan(user_id, loans):
@@ -174,6 +249,16 @@ def render(user_id):
     transactions = get_bank_transactions(user_id)
 
     render_wallet(int(user_intels['wallet'].iloc[0]), loans, transactions)
+
+    col_movements, col_evolution = st.columns(2)
+
+    with col_movements:
+        with st.container(border=True, height="stretch"):
+            render_movements_chart(transactions)
+
+    with col_evolution:
+        with st.container(border=True, height="stretch"):
+            render_wallet_chart(transactions)
 
     col_new_loan, col_loans = st.columns([1, 2])
 
