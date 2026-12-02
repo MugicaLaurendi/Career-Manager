@@ -1,8 +1,9 @@
-import time
+import re
 from datetime import datetime
 
 import folium
 import streamlit as st
+from scripts.notify import notify, TOAST_DURATION
 from streamlit_folium import st_folium
 
 from scripts.config import CONFIG
@@ -56,8 +57,8 @@ def render(user_id):
                 df_contracts = search_contract(airport_origin, contract_type_selected, destination_category_selected, dist_min, dist_max)
 
                 st.session_state.df_contracts = df_contracts
-                st.success(f"{len(df_contracts)} contract(s) found")
-                time.sleep(2)
+                st.session_state.selected_contract = None
+                st.toast(f"{len(df_contracts)} contract(s) found", icon="✅", duration=TOAST_DURATION)
             except Exception as e:
                 st.error(f"Error: {str(e)}")
 
@@ -122,7 +123,28 @@ def render(user_id):
                 ).add_to(m)
 
         # Display the map
-        st_folium(m, width="100%", height=400, use_container_width=False, key="map_available_contracts")
+        map_data = st_folium(
+            m, width="100%", height=400, use_container_width=False, key="map_available_contracts",
+            returned_objects=["last_object_clicked_tooltip"],
+        )
+
+        # --- SELECTION STATE (shared between map and table) ---
+        st.session_state.setdefault("selected_contract", None)
+        st.session_state.setdefault("last_map_click", None)
+        st.session_state.setdefault("contracts_table_version", 0)
+
+        # A new click on a contract marker selects the matching contract
+        clicked_tooltip = (map_data or {}).get("last_object_clicked_tooltip")
+        if clicked_tooltip and clicked_tooltip != st.session_state.last_map_click:
+            st.session_state.last_map_click = clicked_tooltip
+            match = re.search(r"Contract ID:\s*(\d+)", clicked_tooltip)
+            if match:
+                contract_id = match.group(1)
+                labels = [str(label) for label in df_contracts.index]
+                if contract_id in labels:
+                    st.session_state.selected_contract = labels.index(contract_id)
+                    # Recreate the table widget so its own selection doesn't override the map one
+                    st.session_state.contracts_table_version += 1
 
         col1, col2 = st.columns([2, 1])
 
@@ -130,15 +152,38 @@ def render(user_id):
 
         with col1:
 
-            contract_selection = st.dataframe(df_contracts[["contract_category", "departure_airport", "arrival_airport", "distance_nm", "reward"]], hide_index=False, on_select="rerun", selection_mode="single-row", column_config={"reward": st.column_config.NumberColumn("Reward", format="$ %,d")})
+            selected_pos = st.session_state.selected_contract
+            if selected_pos is not None and selected_pos >= len(df_contracts):
+                selected_pos = st.session_state.selected_contract = None
+
+            df_display = df_contracts[["contract_category", "departure_airport", "arrival_airport", "distance_nm", "reward"]]
+
+            def highlight_selected(row):
+                is_selected = selected_pos is not None and df_display.index.get_loc(row.name) == selected_pos
+                return ["background-color: rgba(30, 136, 229, 0.25)" if is_selected else "" for _ in row]
+
+            contract_selection = st.dataframe(
+                df_display.style.apply(highlight_selected, axis=1),
+                hide_index=False,
+                height=(len(df_display) + 1) * 35 + 3,  # show every row, no inner scroll
+                on_select="rerun",
+                selection_mode="single-row",
+                column_config={"reward": st.column_config.NumberColumn("Reward", format="$ %,d")},
+                key=f"contracts_table_{st.session_state.contracts_table_version}",
+            )
+
+            # A selection made in the table takes over
+            if contract_selection.selection.rows:
+                if contract_selection.selection.rows[0] != st.session_state.selected_contract:
+                    st.session_state.selected_contract = contract_selection.selection.rows[0]
+                    st.rerun()  # refresh the highlight
 
         # ----- SELECTED CONTRACT DETAILS -----
         with col2:
             with st.container(border=True):
-                # Check whether a row is selected
-                if contract_selection.selection.rows:
-                    # Get the index of the selected row
-                    selected_index = contract_selection.selection.rows[0]
+                # Check whether a contract is selected (from the table or the map)
+                if st.session_state.selected_contract is not None:
+                    selected_index = st.session_state.selected_contract
 
                     # Extract the matching row
                     selected_row = df_contracts.iloc[selected_index]
@@ -178,8 +223,7 @@ def render(user_id):
                                 else:
                                     drop_contract_accepted(user_id)
                                     add_contract_accepted(selected_row, user_id)
-                                    st.success("Contract accepted", width="stretch")
-                                    time.sleep(2)
+                                    notify("Contract accepted", icon="✅")
                                     st.rerun()
                         with col_2:
                             if st.button("Decline", type="secondary", width="stretch"):
@@ -189,6 +233,6 @@ def render(user_id):
                         confirm_accept()
 
                 else:
-                    st.write("ⓘ  Select a contract in the table.")
+                    st.write("ⓘ  Select a contract in the table or on the map.")
 
     return airport_origin, center_lat, center_lon

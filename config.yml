@@ -39,9 +39,9 @@ contracts:
   quantity: 20                  # contracts generated per search
   types: [Cargo, Passenger]
   reward_per_nm:                # $ per nautical mile
-    Cargo: 50
-    Passenger: 60
-    Tourism: 40
+    Cargo: 20
+    Passenger: 30
+    Tourism: 10
   weathers: [Clear, Cloudy, Rain, Snow, Fog, Thunderstorm]
   cargo_weight_lbs: [100, 400]  # min, max
   passengers: [1, 3]            # min, max

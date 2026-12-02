@@ -50,6 +50,11 @@ SCHEMA = """
         
     );
 
+    -- Added later (NULL for older saves): estimated flight time and distance actually flown
+    -- (a contract with intermediate stops only counts its last leg, the stops are logged as "fly to")
+    ALTER TABLE contracts_historical ADD COLUMN IF NOT EXISTS flight_time_h FLOAT;
+    ALTER TABLE contracts_historical ADD COLUMN IF NOT EXISTS flown_nm INTEGER;
+
     CREATE TABLE IF NOT EXISTS users_aircrafts (
         id INTEGER PRIMARY KEY DEFAULT nextval('users_aircrafts_id_seq'),
         user_id INTEGER,

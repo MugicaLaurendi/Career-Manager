@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 import time
 from contextlib import contextmanager
+from functools import lru_cache
 from pathlib import Path
 from datetime import datetime
 
@@ -81,7 +82,7 @@ def drop_contract_accepted(user_id):
     result = con.execute(query, (user_id,)).df()
     return result
 
-def add_contract_historical(contract_data, user_id, status):
+def add_contract_historical(contract_data, user_id, status, flight_time_h=None, flown_nm=None):
     
     # Database connection
     con = duckdb.connect(DATABASE_PATH)
@@ -109,8 +110,10 @@ def add_contract_historical(contract_data, user_id, status):
             reward,
             user_id,
             status,
-            date
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            date,
+            flight_time_h,
+            flown_nm
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """
     params = (
         contract_data['contract_category'],
@@ -131,11 +134,30 @@ def add_contract_historical(contract_data, user_id, status):
         user_id,
         status,
         datetime.now(),
+        flight_time_h,
+        flown_nm,
     )
     # DuckDB cannot bind numpy scalars (e.g. numpy.int32) -> convert to native Python types
     params = tuple(p.item() if isinstance(p, np.generic) else p for p in params)
     result = con.execute(query, params).df()
     return result
+
+def add_fly_to_historical(user_id, departure_airport, arrival_airport, arrival_location, distance_nm, flight_time_h):
+    """Log a "Fly to" in the logbook: a flight without contract, so without reward."""
+
+    flight = {column: None for column in (
+        'arrival_airport_category', 'cargo', 'informations', 'altitude_ft',
+        'country_code', 'city_name', 'departure_hour', 'departure_weather')}
+    flight.update(
+        contract_category="Fly to",
+        departure_airport=departure_airport,
+        arrival_airport=arrival_airport,
+        distance_nm=distance_nm,
+        latitude=arrival_location[0],
+        longitude=arrival_location[1],
+        reward=0,
+    )
+    return add_contract_historical(flight, user_id, "fly to", flight_time_h, distance_nm)
 
 def get_contract_historical(user_id):
     
@@ -359,14 +381,31 @@ def update_user_location(user_id, new_location):
     return result
 
 def update_user_current_aircraft(user_id, new_aircraft):
+    """Switch the current aircraft: the previous one is parked in the hangar at the user's current location.
 
-    # Database connection
-    con = duckdb.connect(DATABASE_PATH)
+    Returns False, without writing anything, if the new aircraft is not at the user's current airport.
+    """
 
-    query = "UPDATE users SET current_aircraft = ? WHERE id = ?;"
-    result = con.execute(query, (new_aircraft, user_id)).df()
+    new_aircraft = int(new_aircraft)
+    with _transaction() as con:
+        # The user can only take an aircraft parked at the airport where they are
+        same_airport = con.execute(
+            """SELECT 1 FROM users_aircrafts a JOIN users u ON u.id = a.user_id
+               WHERE u.id = ? AND a.id = ? AND a.hangar_location = u.current_location;""",
+            (user_id, new_aircraft),
+        ).fetchone()
+        if same_airport is None:
+            return False
+        # The aircraft being left behind stays where the user is now
+        con.execute(
+            """UPDATE users_aircrafts SET hangar_location = u.current_location
+               FROM users u
+               WHERE u.id = ? AND users_aircrafts.id = u.current_aircraft AND users_aircrafts.user_id = u.id;""",
+            (user_id,),
+        )
+        con.execute("UPDATE users SET current_aircraft = ? WHERE id = ?;", (new_aircraft, user_id))
     print(f"{datetime.now()} - Aircraft updated for user {user_id}: {new_aircraft}")
-    return result
+    return True
 
 def get_users_aircrafts_name(user_id,aircraft_id):
 
@@ -559,6 +598,9 @@ def add_user_aircraft(user_id: int, aircraft_location: str, aircraft_data: pd.Se
     print(f"{datetime.now()} - Aircraft '{aircraft_data['name']}' added to user {user_id}'s collection at location {aircraft_location}")
     return aircraft_id
 
+# airports.csv is static while the app runs: cache lookups to avoid
+# re-reading the CSV on every Streamlit rerun.
+@lru_cache(maxsize=1024)
 def check_airport_location(airport_icao):
     # CSV file path from the project root folder
     project_root = Path(__file__).resolve().parent.parent
@@ -580,13 +622,17 @@ def check_airport_location(airport_icao):
     result = con.execute(query, (airport_icao,)).df()
 
     if result.iloc[0, 0] > 0:
-        print(f"{datetime.now()} - Airport '{airport_icao}' found in database.")
         return True # Returns True if the airport exists, otherwise False
     else:
         print(f"{datetime.now()} - Airport '{airport_icao}' NOT found in database.")
         return False
     
 def get_airport_location(airport_icao):
+    # Return a fresh list so callers can't mutate the cached value
+    return list(_get_airport_location_cached(airport_icao))
+
+@lru_cache(maxsize=1024)
+def _get_airport_location_cached(airport_icao):
     # CSV file path from the project root folder
     project_root = Path(__file__).resolve().parent.parent
     csv_path_airports = project_root / "data" / "airports.csv"
@@ -606,7 +652,6 @@ def get_airport_location(airport_icao):
 
     if result.empty:
         print(f"{datetime.now()} - Airport '{airport_icao}' NOT found in database.")
-        return []
+        return ()
     else:
-        print(f"{datetime.now()} - Airport '{airport_icao}' found in database.")
-        return [result.loc[0,"latitude_deg"], result.loc[0,"longitude_deg"]]
+        return (result.loc[0,"latitude_deg"], result.loc[0,"longitude_deg"])

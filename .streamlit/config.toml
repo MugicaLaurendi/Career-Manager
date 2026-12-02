@@ -6,6 +6,10 @@ primaryColor="dodgerblue"
 # Only reachable from this PC, with no email prompt on first launch
 address="localhost"
 showEmailPrompt=false
+# The local Python (runtime\python\Lib) sits inside the app folder: without this,
+# any file change makes Streamlit unload standard library modules (os, importlib...)
+# and the next import crashes (e.g. "NameError: name 'sys' is not defined")
+folderWatchBlacklist=["**/runtime"]
 
 [browser]
 gatherUsageStats=false

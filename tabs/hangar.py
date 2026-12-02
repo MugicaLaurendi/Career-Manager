@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pandas as pd
 import streamlit as st
+from scripts.notify import notify
 
 from scripts.aircraft_image import get_aircraft_image_path
 from scripts.database_requests import (
@@ -26,7 +27,8 @@ def render_refuel(user_id, aircraft, fuel_capacity, fuel_remaining):
         st.write("ⓘ  This aircraft does not use fuel.")
         return
 
-    st.progress(min(max(fuel_remaining / fuel_capacity, 0.0), 1.0))
+    ratio = min(max(fuel_remaining / fuel_capacity, 0.0), 1.0)
+    st.progress(ratio, text=f"Fuel level: {ratio * 100:.1f} % ({fuel_remaining:,.1f} / {fuel_capacity:,.0f} gal)".replace(',', ' '))
 
     missing = fuel_capacity - fuel_remaining
     if missing < 0.05:
@@ -51,7 +53,7 @@ def render_refuel(user_id, aircraft, fuel_capacity, fuel_remaining):
         if result is None:
             st.warning("You don't have enough money to buy this fuel.")
         else:
-            st.toast(f"{result[0]:.1f} gal added for $ {result[1]:,}".replace(',', ' '), icon="⛽")
+            notify(f"{result[0]:.1f} gal added for $ {result[1]:,}".replace(',', ' '), icon="⛽")
             st.rerun()
 
 
@@ -60,7 +62,7 @@ def render_maintenance(user_id, aircraft):
     st.subheader("Maintain current aircraft")
 
     level = get_maintenance_level(aircraft)
-    st.progress(level / 100)
+    st.progress(level / 100, text=f"Maintenance level: {level:.1f} %")
 
     missing = 100 - level
     if missing < 0.05:
@@ -86,7 +88,7 @@ def render_maintenance(user_id, aircraft):
         if result is None:
             st.warning("You don't have enough money to pay for this maintenance.")
         else:
-            st.toast(f"Maintenance: + {result[0]:.1f} % for $ {result[1]:,}".replace(',', ' '), icon="🔧")
+            notify(f"Maintenance: + {result[0]:.1f} % for $ {result[1]:,}".replace(',', ' '), icon="🔧")
             st.rerun()
 
 
@@ -161,8 +163,14 @@ def render(user_id):
                                                 hide_index=True, on_select="rerun", selection_mode="single-row", column_config={"fuel_level": st.column_config.NumberColumn("Fuel level", format="%.1f %%"), "maintenance_level": st.column_config.NumberColumn("Maintenance level", format="%.1f %%"), "purchase_price": st.column_config.NumberColumn("Purchase price", format="$ %,d")})
 
         if user_aircraft_selection.selection.rows:
-            if st.button("Select this aircraft", type="primary"):
-                selected_index = user_aircraft_selection.selection.rows[0]
-                update_user_current_aircraft(user_id, int(df_user_aircrafts.iloc[selected_index]["id"]))
-                st.success("Current aircraft updated")
-                st.rerun()
+            selected_aircraft = df_user_aircrafts.iloc[user_aircraft_selection.selection.rows[0]]
+            user_location = get_user_intels(user_id)["current_location"].iloc[0]
+            # The aircraft can only be taken if it is parked at the user's current airport
+            if selected_aircraft["hangar_location"] != user_location:
+                st.warning(f"This aircraft is parked at {selected_aircraft['hangar_location']}. You must be at this airport to select it (you are at {user_location}).")
+            elif st.button("Select this aircraft", type="primary"):
+                if update_user_current_aircraft(user_id, int(selected_aircraft["id"])):
+                    st.success("Current aircraft updated")
+                    st.rerun()
+                else:
+                    st.error("This aircraft is not at your current airport.")

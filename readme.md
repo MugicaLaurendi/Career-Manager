@@ -10,9 +10,10 @@ The application is meant to be permissive. Eventually, it will track your action
 
 - **Profiles**: select, create (with an optional picture) and delete pilot profiles. There is no password.
 - **Contracts**: search from an airport (ICAO code), with filters for contract type (`Cargo`, `Passenger`), destination airport category and distance range. Results are shown on a map and in a table, along with the details of the selected contract.
-- **Flight**: follow the current contract on a map, complete it (reward credited, location updated) or abort it, and view the contract history. A *Free flight* mode lets you travel to any airport without a contract.
+- **Navigation** (landing tab): follow the current contract on a map, complete it (reward credited, location updated) or abort it. *Fly to* lets you travel to any airport without a contract (e.g. an intermediate stop).
+- **Logbook**: contract history with totals (flights, nm flown, flight hours, earnings).
 - **Hangar**: current aircraft details, list of owned aircraft, switching of the current aircraft, and (paid) refueling and maintenance.
-- **Fuel**: each flight consumes `distance / cruise speed × hourly consumption`. A contract is flown from the pilot's current location to its arrival airport and cannot be completed without enough fuel on board; if the trip needs more than a full tank, the pilot is asked to make an intermediate stop with a free flight. A free flight with too little fuel only shows a warning, but at 0 % no free flight can be made. The price per gallon is set in `scripts/fuel.py`.
+- **Fuel**: each flight consumes `distance / cruise speed × hourly consumption`. A contract is flown from the pilot's current location to its arrival airport and cannot be completed without enough fuel on board; if the trip needs more than a full tank, the pilot is asked to make an intermediate stop with *Fly to*. A *Fly to* with too little fuel only shows a warning, but at 0 % no *Fly to* can be made. The price per gallon is set in `scripts/fuel.py`.
 - **Maintenance**: each flight hour wears the aircraft by 1 %. As with fuel, at 0 % the aircraft can no longer fly. Wear and prices are set in `scripts/maintenance.py`.
 - **Shop**: aircraft catalog (thumbnails, specifications, prices). A purchase debits your wallet and places the aircraft in the hangar of an airport of your choice.
 - **Bank**: loans and transaction history. Until a loan is repaid, its interest is taken as a percentage of the reward of each completed contract; the principal can be repaid freely, in one or more payments. A 25 % down payment is required and deducted from the principal to repay, except for the $10,000 loan. Offers are defined in `scripts/loans.py`.
@@ -78,7 +79,8 @@ Career-Manager/
 │   ├── login.py                #   profile selection and management
 │   ├── sidebar.py              #   pilot information
 │   ├── contracts.py            #   contract search and acceptance
-│   ├── flight.py               #   current contract, free flight, history
+│   ├── navigation.py           #   Navigation tab: current contract, fly to
+│   ├── logbook.py              #   Logbook tab: contract history and totals
 │   ├── hangar.py               #   current aircraft and aircraft list
 │   ├── shop.py                 #   aircraft purchase
 │   └── bank.py                 #   loans and transaction history

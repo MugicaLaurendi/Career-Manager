@@ -6,8 +6,9 @@ from scripts.config import CONFIG
 from scripts.init_database import SCHEMA, init_database
 from scripts.search_contract import search_airport
 from scripts.database_requests import get_user_location
+from scripts.notify import show_notifications
 
-from tabs import sidebar, contracts, flight, hangar, shop, bank, login
+from tabs import sidebar, contracts, navigation, hangar, shop, bank, logbook, login
 
 # Page configuration: use the full width
 st.set_page_config(layout="wide", page_title=CONFIG["app"]["page_title"], page_icon=CONFIG["app"]["page_icon"], initial_sidebar_state="expanded")
@@ -66,19 +67,22 @@ if "dest_ff_lat" not in st.session_state:
 if "dest_ff_lon" not in st.session_state:
     st.session_state.dest_ff_lon = 0
 
+# Toasts queued before the last st.rerun()
+show_notifications()
+
 # Page title
 st.header("✈️  Career Manager ")
 
 with st.sidebar:
     sidebar.render(user_id)
 
-contracts_tab, flight_tab, hangar_tab, shop_tab, bank_tab = st.tabs(["📫  Contracts", "✈️  Flight", "🔧  Hangar", "🛒  Shop", "🏦  Bank"])
+navigation_tab, contracts_tab, hangar_tab, shop_tab, bank_tab, logbook_tab = st.tabs(["🧭  Navigation", "📫  Contracts", "🔧  Hangar", "🛒  Shop", "🏦  Bank", "📖  Logbook"])
+
+with navigation_tab:
+    navigation.render(user_id)
 
 with contracts_tab:
-    airport_origin, center_lat, center_lon = contracts.render(user_id)
-
-with flight_tab:
-    flight.render(user_id, airport_origin, center_lat, center_lon)
+    contracts.render(user_id)
 
 with hangar_tab:
     hangar.render(user_id)
@@ -88,3 +92,6 @@ with shop_tab:
 
 with bank_tab:
     bank.render(user_id)
+
+with logbook_tab:
+    logbook.render(user_id)

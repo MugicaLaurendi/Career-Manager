@@ -1,7 +1,6 @@
-import time
-
 import pandas as pd
 import streamlit as st
+from scripts.notify import notify
 
 from scripts.aircraft_image import get_aircraft_thumbnail
 from scripts.paths import DATA_DIR
@@ -78,9 +77,8 @@ def render(user_id):
                                 else:
                                     add_user_aircraft(user_id, select_aircraft_location, selected_aircraft)
                                     expense_from_wallet(user_id, selected_aircraft['price_usd'], "Aircraft purchase", selected_aircraft['name'])
-                                    st.success("Aircraft purchased!", width="stretch")
-                                    time.sleep(2)
-                                    st.toast("A new aircraft has been added to your hangar!", icon="✈️")
+                                    notify("Aircraft purchased!", icon="✅")
+                                    notify("A new aircraft has been added to your hangar!", icon="✈️")
                                     st.rerun()
 
                     with col_2:

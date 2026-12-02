@@ -1,5 +1,6 @@
 import altair as alt
 import streamlit as st
+from scripts.notify import notify
 
 from scripts.database_requests import (
     get_bank_transactions,
@@ -184,7 +185,7 @@ def render_new_loan(user_id, loans):
             if st.button("Confirm", type="primary", width="stretch", key="loan_confirm"):
                 refused = take_loan(user_id, amount)
                 if refused is None:
-                    st.toast(f"{format_money(amount - down_payment)} added to your wallet", icon="🏦")
+                    notify(f"{format_money(amount - down_payment)} added to your wallet", icon="🏦")
                     st.rerun()
                 else:
                     st.warning(REFUSALS[refused])
@@ -237,7 +238,7 @@ def render_loans(user_id, loans):
         if repaid is None:
             st.warning("You don't have enough money to repay this amount.")
         else:
-            st.toast(f"{format_money(repaid)} repaid", icon="🏦")
+            notify(f"{format_money(repaid)} repaid", icon="🏦")
             st.rerun()
 
 

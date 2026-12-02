@@ -160,15 +160,14 @@ def search_contract(airport_origin: str, contract_type_selected: list, destinati
     quantity_to_select_by_category = min(QUANTITY_OF_CONTRACTS, len(airports_df)) // len(CONTRACT_TYPES_TUPLE)
 
 
-    # Initialize the contracts dataframe
-    contracts_df = pd.DataFrame(data= None, columns=CONTRACT_TEMPLATE)
-    print(contracts_df)
-    
+    # Collect the contracts as records, then build the dataframe once
+    contract_records = []
+
     # Generate contracts for each mission type
     for contract_type in contract_type_selected:
             selected_airports = airports_df.sample(n=quantity_to_select_by_category, replace=False) if len(airports_df) >= quantity_to_select_by_category else airports_df.sample(n=quantity_to_select_by_category, replace=True)
             for id, row in selected_airports.iterrows():
-                contract = pd.DataFrame([{
+                contract_records.append({
                     'contract_category': contract_type,
                     'departure_airport': airport_origin,
                     'arrival_airport': row['ident'],
@@ -185,9 +184,9 @@ def search_contract(airport_origin: str, contract_type_selected: list, destinati
                     'departure_weather': None,
                     'reward': None,
                     'user_id': None
-                }])
-                contracts_df = pd.concat([contracts_df, contract], ignore_index=True)
-    print(contracts_df)
+                })
+
+    contracts_df = pd.DataFrame(contract_records, columns=CONTRACT_TEMPLATE)
 
 
     for index, row in contracts_df.iterrows():
