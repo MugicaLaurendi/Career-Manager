@@ -5,7 +5,9 @@ import folium
 import streamlit as st
 from streamlit_folium import st_folium
 
-from scripts.search_contract import search_contract, search_airport, CONTRACT_TYPES_TUPLE
+from scripts.config import CONFIG
+
+from scripts.search_contract import search_contract, search_airport, CONTRACT_TYPES_TUPLE, DESTINATION_CATEGORIES
 from scripts.database_requests import get_user_location, get_contract_accepted, drop_contract_accepted, add_contract_accepted
 
 
@@ -38,16 +40,14 @@ def render(user_id):
             default=CONTRACT_TYPES_TUPLE
         )
 
-        destination_category_tuple = ("small_airport", "medium_airport", "large_airport", "heliport", "seaplane_base")
-
         destination_category_selected = st.multiselect(
             "Destination category:",
-            destination_category_tuple,
-            default=destination_category_tuple
+            DESTINATION_CATEGORIES,
+            default=DESTINATION_CATEGORIES
         )
 
-        dist_min = st.number_input("Min distance", value=50, step=100)
-        dist_max = st.number_input("Max distance", value=100, step=100)
+        dist_min = st.number_input("Min distance", value=CONFIG["contracts"]["default_distance_min_nm"], step=100)
+        dist_max = st.number_input("Max distance", value=CONFIG["contracts"]["default_distance_max_nm"], step=100)
 
         if st.button("Search contracts", type="primary", width="stretch"):
             try:
@@ -74,13 +74,12 @@ def render(user_id):
             center_lat = st.session_state.airport_origin_info[0][1]
             center_lon = st.session_state.airport_origin_info[0][2]
         else:
-            # Default coordinates (Paris)
-            center_lat = 48.8566
-            center_lon = 2.3522
+            # Default coordinates
+            center_lat, center_lon = CONFIG["map"]["default_center"]
 
         # Create the map
-        map_style = "OpenStreetMap"
-        m = folium.Map(location=[center_lat, center_lon], zoom_start=6, tiles=map_style)
+        map_style = CONFIG["map"]["tiles"]
+        m = folium.Map(location=[center_lat, center_lon], zoom_start=CONFIG["map"]["zoom"], tiles=map_style)
 
         # Add the origin airport marker (in a different color)
         folium.Marker(

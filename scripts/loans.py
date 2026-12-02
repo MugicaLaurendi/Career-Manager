@@ -1,18 +1,15 @@
+from scripts.config import CONFIG
+
+
 # Loan offers: amount borrowed ($) -> interest (% taken from the reward of each contract)
-LOAN_OFFERS = {
-    10_000: 5,
-    50_000: 10,
-    250_000: 15,
-    1_000_000: 20,
-    5_000_000: 25,
-}
+LOAN_OFFERS = {int(amount): int(rate) for amount, rate in CONFIG["loans"]["offers"].items()}
 
 # Maximum total interest across all current loans (%): the pilot always keeps a share of the contract
-MAX_TOTAL_RATE = 50
+MAX_TOTAL_RATE = CONFIG["loans"]["max_total_rate"]
 
 # Down payment (% of the amount borrowed), except for exempt offers
-DOWN_PAYMENT_PERCENT = 25
-NO_DOWN_PAYMENT_OFFERS = {10_000}
+DOWN_PAYMENT_PERCENT = CONFIG["loans"]["down_payment_percent"]
+NO_DOWN_PAYMENT_OFFERS = {int(amount) for amount in CONFIG["loans"]["no_down_payment_offers"]}
 
 
 def get_down_payment(amount):

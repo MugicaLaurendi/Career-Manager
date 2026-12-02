@@ -62,6 +62,7 @@ The zip is created in `dist/`. Library versions are pinned in `requirements.lock
 Career-Manager/
 ├── app.py                      # Entry point: login, sidebar and tabs
 ├── start.bat                   # Windows launcher
+├── config.yml                  # Main settings: game balance, defaults, map
 ├── requirements.txt
 ├── .streamlit/config.toml      # Interface theme
 ├── tabs/                       # One module per tab / screen
@@ -73,6 +74,7 @@ Career-Manager/
 │   ├── shop.py                 #   aircraft purchase
 │   └── bank.py                 #   loans and transaction history
 ├── scripts/
+│   ├── config.py               # Loads config.yml
 │   ├── database_requests.py    # DuckDB queries (users, contracts, aircraft)
 │   ├── search_contract.py      # Airport search and contract generation
 │   ├── init_database.py        # Table creation
@@ -104,7 +106,7 @@ Saves are stored in `%LOCALAPPDATA%\CareerManager` (can be changed with the `CAR
 | `loans` | Loans: outstanding principal, rate, interest paid |
 | `bank_transactions` | Wallet transactions (date, category, description, amount, balance) |
 
-`scripts/init_database.py` creates these tables at launch. Each new profile starts at `LFCH` with $10,000 and a first aircraft (catalog id 20).
+`scripts/init_database.py` creates these tables at launch. Each new profile starts at `LFCH` with $10,000 and a first aircraft (catalog id 20); these values are set in `config.yml`.
 
 ## Dependencies
 

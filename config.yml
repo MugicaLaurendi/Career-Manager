@@ -1,0 +1,56 @@
+# Career Manager settings: game balance, defaults and display.
+# Restart the application after changing a value.
+
+app:
+  page_title: Career Manager
+  page_icon: "✈️"
+
+saves:
+  # Save folder name, created in %LOCALAPPDATA% (overridden by the CAREER_MANAGER_HOME variable)
+  folder_name: CareerManager
+  database_file: database.duckdb
+
+new_profile:
+  starting_balance: 10000       # $
+  default_location: LFCH        # ICAO code
+  starter_aircraft_id: 20       # id in data/aircraft.csv
+
+fuel:
+  price_per_gal: 6              # $ per gallon, for all fuel types
+
+maintenance:
+  wear_per_flight_hour: 1       # maintenance points (%) lost per flight hour
+  price_ratio: 0.00001          # price of one point, as a fraction of the aircraft purchase price
+  min_price: 50                 # minimum $ per point
+
+loans:
+  # Amount borrowed ($): interest (% taken from the reward of each contract)
+  offers:
+    10000: 5
+    50000: 10
+    250000: 15
+    1000000: 20
+    5000000: 25
+  max_total_rate: 50            # maximum total interest across all current loans (%)
+  down_payment_percent: 25      # % of the amount borrowed
+  no_down_payment_offers: [10000]
+
+contracts:
+  quantity: 20                  # contracts generated per search
+  types: [Cargo, Passenger]
+  reward_per_nm:                # $ per nautical mile
+    Cargo: 50
+    Passenger: 60
+    Tourism: 40
+  weathers: [Clear, Cloudy, Rain, Snow, Fog, Thunderstorm]
+  cargo_weight_lbs: [100, 400]  # min, max
+  passengers: [1, 3]            # min, max
+  passengers_weight_lbs: [100, 400]
+  destination_categories: [small_airport, medium_airport, large_airport, heliport, seaplane_base]
+  default_distance_min_nm: 50
+  default_distance_max_nm: 100
+
+map:
+  tiles: OpenStreetMap
+  zoom: 6
+  default_center: [48.8566, 2.3522]   # Paris, when no airport is known

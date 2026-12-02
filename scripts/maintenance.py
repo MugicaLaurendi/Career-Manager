@@ -2,10 +2,12 @@ import math
 
 import pandas as pd
 
+from scripts.config import CONFIG
 
-WEAR_PER_FLIGHT_HOUR = 1  # maintenance points (%) lost per flight hour
-MAINTENANCE_PRICE_RATIO = 0.00001  # price of one point, as a fraction of the aircraft purchase price
-MAINTENANCE_MIN_PRICE = 50  # minimum $ per point
+
+WEAR_PER_FLIGHT_HOUR = CONFIG["maintenance"]["wear_per_flight_hour"]
+MAINTENANCE_PRICE_RATIO = CONFIG["maintenance"]["price_ratio"]
+MAINTENANCE_MIN_PRICE = CONFIG["maintenance"]["min_price"]
 
 
 def get_maintenance_level(aircraft):

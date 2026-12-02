@@ -3,10 +3,11 @@ from functools import lru_cache
 
 import pandas as pd
 
+from scripts.config import CONFIG
 from scripts.paths import DATA_DIR
 
 
-FUEL_PRICE_PER_GAL = 6  # $ per gallon, for all fuel types
+FUEL_PRICE_PER_GAL = CONFIG["fuel"]["price_per_gal"]
 
 
 @lru_cache(maxsize=1)

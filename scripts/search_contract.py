@@ -6,19 +6,20 @@ from datetime import datetime
 from pathlib import Path
 from math import radians, sin, cos, sqrt, asin
 
+from scripts.config import CONFIG
 
-QUANTITY_OF_CONTRACTS = 20
 
-CONTRACT_TYPES_TUPLE = (
-        "Cargo",
-        "Passenger"
-    )
+QUANTITY_OF_CONTRACTS = CONFIG["contracts"]["quantity"]
 
-CONTRACT_REWARDS = {
-        "Cargo": 50,
-        "Passenger": 60,
-        "Tourism": 40
-    }
+CONTRACT_TYPES_TUPLE = tuple(CONFIG["contracts"]["types"])
+
+CONTRACT_REWARDS = CONFIG["contracts"]["reward_per_nm"]
+
+DESTINATION_CATEGORIES = tuple(CONFIG["contracts"]["destination_categories"])
+WEATHERS = CONFIG["contracts"]["weathers"]
+CARGO_WEIGHT_LBS = CONFIG["contracts"]["cargo_weight_lbs"]
+PASSENGERS = CONFIG["contracts"]["passengers"]
+PASSENGERS_WEIGHT_LBS = CONFIG["contracts"]["passengers_weight_lbs"]
 
 CONTRACT_TEMPLATE = [        
         'contract_category',
@@ -204,10 +205,10 @@ def search_contract(airport_origin: str, contract_type_selected: list, destinati
         
             # Add the departure hour and weather (random values)
             departure_hour = f"{random.randint(0, 23)}:{random.randint(0, 59):02d}"
-            departure_weather = random.choice(["Clear", "Cloudy", "Rain", "Snow", "Fog", "Thunderstorm"])
+            departure_weather = random.choice(WEATHERS)
 
             # Add the cargo
-            cargo = f"{random.randint(100, 400)} lbs"  # Cargo weight in pounds
+            cargo = f"{random.randint(*CARGO_WEIGHT_LBS)} lbs"  # Cargo weight in pounds
 
 
         # -------------------------------------------------- PASSENGER --------------------------------------------------   
@@ -222,10 +223,10 @@ def search_contract(airport_origin: str, contract_type_selected: list, destinati
         
             # Add the departure hour and weather (random values)
             departure_hour = f"{random.randint(0, 23)}:{random.randint(0, 59):02d}"
-            departure_weather = random.choice(["Clear", "Cloudy", "Rain", "Snow", "Fog", "Thunderstorm"])
+            departure_weather = random.choice(WEATHERS)
 
             # Add the passengers
-            cargo = f" {random.randint(1, 3)} persons ({random.randint(100, 400)} lbs)"  # Number of passengers and total weight
+            cargo = f" {random.randint(*PASSENGERS)} persons ({random.randint(*PASSENGERS_WEIGHT_LBS)} lbs)"  # Number of passengers and total weight
 
 
         # ---------------- Update the contracts dataframe ----------------

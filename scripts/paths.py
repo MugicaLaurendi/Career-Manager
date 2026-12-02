@@ -2,6 +2,8 @@ import os
 import shutil
 from pathlib import Path
 
+from scripts.config import CONFIG
+
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
@@ -10,9 +12,9 @@ DATA_DIR = PROJECT_ROOT / "data"
 # CAREER_MANAGER_HOME allows choosing another location (tests, USB stick...).
 USER_DIR = Path(
     os.environ.get("CAREER_MANAGER_HOME")
-    or Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local" / "share") / "CareerManager"
+    or Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local" / "share") / CONFIG["saves"]["folder_name"]
 ).resolve()
-DATABASE_PATH = USER_DIR / "database.duckdb"
+DATABASE_PATH = USER_DIR / CONFIG["saves"]["database_file"]
 PROFILE_IMAGES_DIR = USER_DIR / "profiles"
 
 

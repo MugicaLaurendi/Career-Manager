@@ -54,7 +54,7 @@ foreach ($Dir in "streamlit/.agents", "pyarrow/tests", "pyarrow/include") {
 }
 
 # Source code
-foreach ($File in "app.py", "start.bat", "requirements.txt", "requirements.lock", "readme.md", "to_do.md", "LICENSE") {
+foreach ($File in "app.py", "config.yml", "start.bat", "requirements.txt", "requirements.lock", "readme.md", "to_do.md", "LICENSE") {
     Copy-Item (Join-Path $Root $File) $App
 }
 foreach ($Dir in "tabs", "scripts") {

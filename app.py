@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 from datetime import datetime
 
+from scripts.config import CONFIG
 from scripts.init_database import SCHEMA, init_database
 from scripts.search_contract import search_airport
 from scripts.database_requests import get_user_location
@@ -9,7 +10,7 @@ from scripts.database_requests import get_user_location
 from tabs import sidebar, contracts, flight, hangar, shop, bank, login
 
 # Page configuration: use the full width
-st.set_page_config(layout="wide", page_title="Career Manager", page_icon="✈️", initial_sidebar_state="expanded")
+st.set_page_config(layout="wide", page_title=CONFIG["app"]["page_title"], page_icon=CONFIG["app"]["page_icon"], initial_sidebar_state="expanded")
 
 # CSS
 st.markdown("""

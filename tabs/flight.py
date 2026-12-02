@@ -4,6 +4,8 @@ import folium
 import streamlit as st
 from streamlit_folium import st_folium
 
+from scripts.config import CONFIG
+
 from scripts.search_contract import search_airport, distance_gps
 from scripts.fuel import get_fuel_capacity, get_fuel_consumption, get_fuel_remaining
 from scripts.maintenance import get_maintenance_level
@@ -74,8 +76,8 @@ def render(user_id, airport_origin, center_lat, center_lon):
             st.subheader("Free flight")
 
             # Create the map
-            map_style = "OpenStreetMap"
-            m_free_flight = folium.Map(location=[center_lat, center_lon], zoom_start=6, tiles=map_style)
+            map_style = CONFIG["map"]["tiles"]
+            m_free_flight = folium.Map(location=[center_lat, center_lon], zoom_start=CONFIG["map"]["zoom"], tiles=map_style)
 
             # Add the origin airport marker (in a different color)
             folium.Marker(
@@ -232,8 +234,8 @@ def render(user_id, airport_origin, center_lat, center_lon):
 
                     if contract is not None and not contract.empty:
                         # Create the map centered on the departure airport
-                        map_style = "OpenStreetMap"
-                        m = folium.Map(location=[center_lat, center_lon], zoom_start=6, tiles=map_style)
+                        map_style = CONFIG["map"]["tiles"]
+                        m = folium.Map(location=[center_lat, center_lon], zoom_start=CONFIG["map"]["zoom"], tiles=map_style)
 
                         # Add the origin airport marker (in a different color)
                         folium.Marker(

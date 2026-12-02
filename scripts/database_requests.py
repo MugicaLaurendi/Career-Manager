@@ -6,7 +6,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from datetime import datetime
 
-from scripts.paths import DATABASE_PATH as DATABASE_FILE
+from scripts.config import CONFIG
+from scripts.paths import DATA_DIR, DATABASE_PATH as DATABASE_FILE
 from scripts.fuel import get_fuel_capacity, get_fuel_consumption, get_fuel_cost, get_fuel_remaining
 from scripts.maintenance import get_flight_wear, get_maintenance_cost, get_maintenance_level
 from scripts.loans import LOAN_OFFERS, MAX_TOTAL_RATE, get_down_payment, get_interest
@@ -165,7 +166,8 @@ def create_user(username):
     # Database connection
     con = duckdb.connect(DATABASE_PATH)
 
-    default_location = "LFCH"
+    new_profile = CONFIG["new_profile"]
+    default_location = new_profile["default_location"]
 
     # The user_id_seq sequence is not synchronized with the ids inserted manually
     # in old databases, so the id is computed explicitly.
@@ -175,23 +177,10 @@ def create_user(username):
         (next_id, username, 0, default_location),
     )
     user_id = next_id
-    income_to_wallet(user_id, 10000, "Starting balance", "New profile")
+    income_to_wallet(user_id, new_profile["starting_balance"], "Starting balance", "New profile")
 
-    starter_aircraft = pd.Series({
-        'id': 20,
-        'name': "Cessna 172 Skyhawk (G1000)",
-        'manufacturer': "Cessna",
-        'category': "General Aviation",
-        'engine_type': "Piston",
-        'max_speed_kts': 127,
-        'cruise_speed_kts': 122,
-        'range_nm': 640,
-        'avg_fuel_consumption_gal_h': 9,
-        'service_ceiling_ft': 14000,
-        'max_payload_kg': 385,
-        'max_passengers': 4,
-        'price_usd': 745000,
-    })
+    df_aircrafts = pd.read_csv(DATA_DIR / "aircraft.csv")
+    starter_aircraft = df_aircrafts.loc[df_aircrafts["id"] == new_profile["starter_aircraft_id"]].iloc[0]
     aircraft_id = add_user_aircraft(user_id, default_location, starter_aircraft)
 
     con.execute("UPDATE users SET current_aircraft = ? WHERE id = ?;", (aircraft_id, user_id))
