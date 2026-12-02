@@ -33,18 +33,38 @@ def distance_from_current_location(user_id, dest_lat, dest_lon):
     return distance_gps(origin[0], origin[1], dest_lat, dest_lon)
 
 
+def get_fuel_shortage(user_id, distance_nm):
+    """Message explaining why the fuel doesn't cover the flight, None if it does."""
+
+    aircraft = get_user_current_aircraft(user_id).iloc[0]
+    capacity = get_fuel_capacity(aircraft['id_aircraft'])
+    if capacity == 0:
+        return None
+
+    needed = get_fuel_consumption(distance_nm, aircraft)
+    if needed > capacity:
+        return (f"This flight is beyond your aircraft's range ({needed:,.1f} gal needed, {capacity:,.0f} gal tank). "
+                "Make an intermediate stop with a free flight to refuel on the way.").replace(',', ' ')
+    if needed > get_fuel_remaining(aircraft):
+        return "Not enough fuel on board for this flight. You can refuel in the hangar."
+    return None
+
+
 def render_fuel_estimate(user_id, distance_nm):
+    """Display the fuel estimate and return the shortage message, None if the fuel is sufficient."""
 
     aircraft = get_user_current_aircraft(user_id).iloc[0]
     if get_fuel_capacity(aircraft['id_aircraft']) == 0:
-        return
+        return None
 
     needed = get_fuel_consumption(distance_nm, aircraft)
     remaining = get_fuel_remaining(aircraft)
 
     st.markdown(f"**Estimated fuel:** {needed:,.1f} gal ({remaining:,.1f} gal on board)".replace(',', ' '))
-    if needed > remaining:
-        st.warning("Not enough fuel on board for this flight. You can refuel in the hangar.", icon="⛽")
+    shortage = get_fuel_shortage(user_id, distance_nm)
+    if shortage:
+        st.warning(shortage, icon="⛽")
+    return shortage
 
 
 def get_flight_blocker(user_id):
@@ -163,7 +183,12 @@ def render(user_id, airport_origin, center_lat, center_lon):
 
                     st.markdown(f"**Category:** {contract.loc[0,'contract_category']}")
                     st.markdown(f"**Distance:** {contract.loc[0,'distance_nm']} nm")
-                    render_fuel_estimate(user_id, contract.loc[0, 'distance_nm'])
+                    # Flown from the pilot's location, so an intermediate stop shortens the remaining leg
+                    remaining_distance = distance_from_current_location(user_id, contract.loc[0, 'latitude'], contract.loc[0, 'longitude'])
+                    if remaining_distance != contract.loc[0, 'distance_nm']:
+                        st.markdown(f"**Remaining distance:** {remaining_distance} nm")
+                    fuel_shortage = render_fuel_estimate(user_id, remaining_distance)
+                    contract_blocker = flight_blocker or fuel_shortage
                     st.markdown(f"**Country:** {contract.loc[0,'country_code']}")
                     st.markdown(f"**City:** {contract.loc[0,'city_name']}")
                     st.markdown(f"**Cargo:** {contract.loc[0,'cargo']}")
@@ -186,14 +211,15 @@ def render(user_id, airport_origin, center_lat, center_lon):
                         with col_1:
                             if st.button("Confirm", type="primary", width="stretch"):
                                 # Checked again here: the level may have changed since the dialog was opened
-                                if blocker := get_flight_blocker(user_id):
+                                leg_distance = distance_from_current_location(user_id, st.session_state.contract.loc[0, 'latitude'], st.session_state.contract.loc[0, 'longitude'])
+                                if blocker := get_flight_blocker(user_id) or get_fuel_shortage(user_id, leg_distance):
                                     st.error(blocker, icon="⛔")
                                 elif get_contract_accepted(user_id).empty == False:
                                     add_contract_historical(st.session_state.contract, user_id, "completed")
                                     contract_label = f"{st.session_state.contract.loc[0, 'departure_airport']} → {st.session_state.contract.loc[0, 'arrival_airport']}"
                                     reward, interest = pay_contract_reward(user_id, st.session_state.contract.loc[0, 'reward'], contract_label)
-                                    consumed = consume_fuel(user_id, st.session_state.contract.loc[0, 'distance_nm'])
-                                    apply_flight_wear(user_id, st.session_state.contract.loc[0, 'distance_nm'])
+                                    consumed = consume_fuel(user_id, leg_distance)
+                                    apply_flight_wear(user_id, leg_distance)
                                     new_location = st.session_state.contract.loc[0, 'arrival_airport']
                                     update_user_location(user_id, new_location)
                                     st.session_state.airport_origin_info = search_airport(new_location)
@@ -223,7 +249,7 @@ def render(user_id, airport_origin, center_lat, center_lon):
                                 st.rerun()
 
                     # Button to complete the contract
-                    if left.button("Completed", type="primary", width="stretch", disabled=flight_blocker is not None) and not flight_blocker:
+                    if left.button("Completed", type="primary", width="stretch", disabled=contract_blocker is not None) and not contract_blocker:
                         confirm_complete()
 
                     # Button to abort the contract
