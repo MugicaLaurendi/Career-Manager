@@ -20,13 +20,17 @@ The application is meant to be permissive. Eventually, it will track your action
 
 ## Installation
 
-### Portable version (Windows)
+On Windows 10 or 11 (64-bit), nothing needs to be installed beforehand: download the project (`git clone`, or **Code > Download ZIP** on GitHub), extract it, then double-click `start.bat`.
 
-Download the zip, extract it completely, then double-click `start.bat`. Python and the libraries are included; an Internet connection is still required for the maps.
+On first launch, `start.bat` downloads [uv](https://docs.astral.sh/uv/), Python 3.12 and the libraries listed in `requirements.lock` into the local `runtime/` folder (about 150 MB, Internet required). Nothing is installed elsewhere on the machine: deleting `runtime/` uninstalls everything. The following launches start directly. An Internet connection is still required for the map tiles.
 
-### From source
+Safeguards:
 
-Prerequisite: Python 3.10 or later.
+- the uv download is checked against its SHA-256 hash before being run, and every library against the hashes in `requirements.lock`;
+- the installation happens in `runtime.tmp/` and only replaces `runtime/` once complete, so an interrupted installation is simply restarted on the next launch;
+- when `requirements.lock`, the Python version or the uv version changes, `runtime/` is reinstalled automatically.
+
+On another system, install Python 3.10 or later, then:
 
 ```bash
 pip install -r requirements.txt
@@ -34,7 +38,7 @@ pip install -r requirements.txt
 
 ## Running
 
-On Windows, `start.bat` launches the application (with `runtime/` if it exists, otherwise with the installed Python):
+On Windows, `start.bat` installs `runtime/` if needed, then launches the application:
 
 ```batch
 start.bat
@@ -48,13 +52,16 @@ streamlit run app.py
 
 Launching from the root lets Streamlit read `.streamlit/config.toml`.
 
-## Building the portable version
+## Libraries
+
+`requirements.txt` lists the libraries the code uses. `requirements.lock` pins the exact version and hash of every library, including indirect ones: this is what `start.bat` installs. After changing `requirements.txt`, regenerate the lock from the project root (after a first launch of `start.bat`):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.0.0
+$env:UV_NO_CONFIG = "1"
+runtime\uv\uv.exe pip compile requirements.txt -o requirements.lock --generate-hashes --no-cache --python runtime\python\python.exe
 ```
 
-The zip is created in `dist/`. Library versions are pinned in `requirements.lock`. After changing `requirements.txt`, add `-UpdateLock`.
+Then commit both files: on their next launch, players get the new libraries automatically. Python and uv versions are set at the top of `start.bat` (`PYTHON_VERSION`, `UV_VERSION`, `UV_SHA256`).
 
 ## Project structure
 
@@ -63,7 +70,9 @@ Career-Manager/
 ├── app.py                      # Entry point: login, sidebar and tabs
 ├── start.bat                   # Windows launcher
 ├── config.yml                  # Main settings: game balance, defaults, map
-├── requirements.txt
+├── requirements.txt            # Libraries used by the code
+├── requirements.lock           # Exact versions and hashes installed by start.bat
+├── runtime/                    # Created by start.bat (not committed): uv, Python, libraries
 ├── .streamlit/config.toml      # Interface theme
 ├── tabs/                       # One module per tab / screen
 │   ├── login.py                #   profile selection and management

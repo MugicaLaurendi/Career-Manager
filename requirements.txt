@@ -6,3 +6,7 @@ pandas==2.2.3
 numpy==2.2.3
 pillow==12.2.0
 pyyaml==6.0.3
+
+# Indirect dependency of streamlit, capped: from starlette 1.8, streamlit 1.57 fails
+# to serve images and media ("Expected ASGI message 'http.response.start'").
+starlette<1.8

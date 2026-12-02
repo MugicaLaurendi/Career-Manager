@@ -222,5 +222,6 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Portable build
+# Local runtime: Python and libraries, installed by start.bat
 runtime/
+runtime.tmp/
